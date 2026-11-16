@@ -1,0 +1,41 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b3cdafc0dd042544b8e80d35393b604e, type: 3}
+  m_Name: ThirdParty-Readme
+  m_EditorClassIdentifier: DG333.Tools:ThirdPartyReadme
+  _title: "Lab 01 — Third-party Assets"
+  _description: "asset จากภายนอกทั้งหมดอยู่ในโฟลเดอร์นี้ (Assets/ThirdParty/) — ห้ามแก้ไฟล์ในนี้โดยตรง ถ้าต้องแก้ให้ copy ไปไว้ใน Assets/01_Laboratory/ ก่อน (ไม่งั้นจะถูกเขียนทับตอน re-import)\n\nUnity Package (Input System, UGUI, Cinemachine ฯลฯ) ใน Packages/manifest.json Unity ดาวน์โหลดให้เองตอนเปิดโปรเจกต์"
+  _entries:
+  - _displayName: Starter Assets - Third Person Character Controller
+    _author: Unity Technologies
+    _license: Unity Companion License
+    _assetFolder: ThirdParty/Starter Assets
+    _detectFile: ThirdPersonController.cs
+    _detectKeywords:
+    - StarterAssets
+    _linkText: Starter Assets - Third Person (Unity Asset Store)
+    _url: https://assetstore.unity.com/packages/essentials/starter-assets-third-person-character-controller-urp-196526
+    _altLinkText: 
+    _altUrl: 
+    _note: "โมเดลตัวละคร แอนิเมชัน และ Controller พื้นฐาน (URP / New Input System) สำหรับปรับปรุงเป็น Top-Down Isometric Player ใน Lab 01"
+  - _displayName: Magic Effects Pack (Free)
+    _author: Hovl Studio
+    _license: Asset Store EULA (Free)
+    _assetFolder: ThirdParty/Hovl Studio/Magic effects pack
+    _detectFile: '*'
+    _detectKeywords:
+    - Hovl
+    _linkText: Magic Effects Pack (Unity Asset Store)
+    _url: https://assetstore.unity.com/packages/vfx/particles/spells/magic-effects-pack-free-109542
+    _altLinkText: 
+    _altUrl: 
+    _note: "Particle Effects และ Visual Effects สำหรับแสดงผลการโจมตี (Melee Cleave Combo, AoE Burst) ผ่าน Event Bus"
