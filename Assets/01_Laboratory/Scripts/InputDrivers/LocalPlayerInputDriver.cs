@@ -1,115 +1,126 @@
 using UnityEngine;
-using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
-using Laboratory.Core;
+using DG333.Core;
 
-namespace Laboratory.InputDrivers
+namespace DG333.InputDrivers
 {
+    /// <summary>เลือกอุปกรณ์ที่ Driver นี้อ่านค่า</summary>
+    public enum InputRoute
+    {
+        /// <summary>Keyboard + Mouse + Gamepad ตัวแรก (โหมด Online: เครื่องหนึ่งมีผู้เล่นคนเดียว)</summary>
+        Any,
+        /// <summary>Keyboard + Mouse เท่านั้น (โหมด Local: Player 1 alias)</summary>
+        KeyboardMouse,
+        /// <summary>Keyboard ฝั่งซ้าย (WASD + Space + Left Shift + J/F/LeftClick + K/RightClick)</summary>
+        KeyboardLeft,
+        /// <summary>Keyboard ฝั่งขวา (ลูกศร + Enter + Right Shift + Numpad 1/Comma + Numpad 2/Period)</summary>
+        KeyboardRight,
+        /// <summary>Gamepad ตามลำดับที่กำหนดเท่านั้น (โหมด Local: Player 2+)</summary>
+        Gamepad
+    }
+
     /// <summary>
-    /// Converts split-keyboard input, mouse pointer aiming, and optional gamepad input into an EntityInputPayload.
+    /// แปลง Hardware Input เป็น EntityInputPayload (รองรับ split-keyboard ซ้าย/ขวา และ Gamepad ตาม lab_01)
+    /// ไม่มี Mirror — ใช้ได้ทั้ง Online (Route = Any) และ Local Multiplayer (แยกอุปกรณ์ตามผู้เล่น)
+    /// การเดินและกล้องส่งผ่าน StarterAssetsInputs ในโหมด Decoupled
     /// </summary>
     public class LocalPlayerInputDriver : MonoBehaviour
     {
-        [Header("Target Entity")]
-        [Tooltip("Entity receiving input commands. If null, will search on this GameObject.")]
-        [SerializeField] private MonoBehaviour targetControllable;
-
-        [Header("Player Identification")]
-        [Tooltip("0 = Player 1 (WASD + Mouse/JKL), 1 = Player 2 (Arrows + Numpad/,./), 1+ = Gamepads 1..3")]
-        [SerializeField] private int playerIndex = 0;
-
         private IControllable _controllable;
+        private InputRoute _route = InputRoute.Any;
+        private int _gamepadIndex;
         private uint _tickCounter;
-        private Camera _cachedCamera;
 
-        private void Awake()
+        /// <summary>ผูก Entity โดยอ่านทุกอุปกรณ์ (Online)</summary>
+        public void Bind(IControllable target)
         {
-            if (targetControllable != null && targetControllable is IControllable c)
-            {
-                _controllable = c;
-            }
-            else
-            {
-                _controllable = GetComponent<IControllable>();
-            }
+            Bind(target, InputRoute.Any, 0);
+        }
+
+        /// <summary>ผูก Entity พร้อมเลือกอุปกรณ์ (Local Multiplayer)</summary>
+        public void Bind(IControllable target, InputRoute route, int gamepadIndex = 0)
+        {
+            _controllable = target;
+            _route = route;
+            _gamepadIndex = Mathf.Max(0, gamepadIndex);
+        }
+
+        /// <summary>ความเข้ากันได้กับ lab_01: BindControllable(target, playerId)</summary>
+        public void BindControllable(IControllable target, int index)
+        {
+            InputRoute route = (index == 0) ? InputRoute.KeyboardLeft : InputRoute.KeyboardRight;
+            Bind(target, route, index);
         }
 
         private void Update()
         {
-            if (_controllable == null) return;
+            if (_controllable == null || !Application.isFocused) return;
 
-            EntityInputPayload payload = GatherInputPayload();
+            var payload = new EntityInputPayload { Tick = _tickCounter++ };
+
+            switch (_route)
+            {
+                case InputRoute.Any:
+                    PollLeftKeyboard(ref payload);
+                    PollGamepad(Gamepad.current, ref payload);
+                    break;
+
+                case InputRoute.KeyboardMouse:
+                case InputRoute.KeyboardLeft:
+                    PollLeftKeyboard(ref payload);
+                    // หากมี Gamepad ตั้งแต่ 2 ตัวขึ้นไป P1 สามารถใช้ Gamepad ตัวแรกได้ (ถ้ามีตัวเดียว สงวนให้ P2)
+                    if (Gamepad.all.Count > 1)
+                    {
+                        PollGamepad(Gamepad.all[0], ref payload);
+                    }
+                    break;
+
+                case InputRoute.KeyboardRight:
+                    PollRightKeyboard(ref payload);
+                    // P2 ใช้ Keyboard ฝั่งขวา หรือใช้ Gamepad ตัวแรก (ถ้ามี 1 ตัว) หรือตัวที่สอง (ถ้ามี 2 ตัวขึ้นไป)
+                    int p2GamepadIndex = Gamepad.all.Count > 1 ? 1 : 0;
+                    if (Gamepad.all.Count > p2GamepadIndex)
+                    {
+                        PollGamepad(Gamepad.all[p2GamepadIndex], ref payload);
+                    }
+                    break;
+
+                case InputRoute.Gamepad:
+                    if (Gamepad.all.Count > _gamepadIndex)
+                    {
+                        PollGamepad(Gamepad.all[_gamepadIndex], ref payload);
+                    }
+                    break;
+            }
+
             _controllable.ProcessInput(in payload);
         }
 
-        private EntityInputPayload GatherInputPayload()
-        {
-            var payload = new EntityInputPayload
-            {
-                Tick = _tickCounter++
-            };
-
-            if (playerIndex == 0)
-            {
-                PollKeyboardAndMouse(ref payload);
-            }
-            else if (playerIndex > 0)
-            {
-                if (playerIndex == 1) PollRightKeyboard(ref payload);
-                PollGamepad(playerIndex - 1, ref payload);
-            }
-
-            return payload;
-        }
-
-        private void PollKeyboardAndMouse(ref EntityInputPayload payload)
+        private static void PollLeftKeyboard(ref EntityInputPayload payload)
         {
             var keyboard = Keyboard.current;
-            var mouse = Mouse.current;
-
             if (keyboard != null)
             {
                 payload.MoveDirection = Vector2.ClampMagnitude(new Vector2(
                     (keyboard.dKey.isPressed ? 1f : 0f) - (keyboard.aKey.isPressed ? 1f : 0f),
                     (keyboard.wKey.isPressed ? 1f : 0f) - (keyboard.sKey.isPressed ? 1f : 0f)), 1f);
 
-                payload.PrimaryAction = keyboard.jKey.wasPressedThisFrame;
-                payload.SecondaryAction = keyboard.kKey.wasPressedThisFrame || keyboard.eKey.wasPressedThisFrame;
-                payload.ThirdAction = keyboard.lKey.wasPressedThisFrame || keyboard.rKey.wasPressedThisFrame;
-                payload.SprintAction = keyboard.leftShiftKey.isPressed;
-                payload.JumpAction = keyboard.spaceKey.isPressed;
-                payload.DashAction = keyboard.qKey.wasPressedThisFrame || keyboard.leftCtrlKey.wasPressedThisFrame;
+                payload.PrimaryAction |= keyboard.jKey.wasPressedThisFrame;
+                payload.SecondaryAction |= keyboard.kKey.wasPressedThisFrame || keyboard.fKey.wasPressedThisFrame;
+                payload.ThirdAction |= keyboard.lKey.wasPressedThisFrame;
+                payload.SprintAction |= keyboard.leftShiftKey.isPressed;
+                payload.JumpAction |= keyboard.spaceKey.isPressed;
             }
 
-            if (mouse != null && !IsPointerOverUI())
+            var mouse = Mouse.current;
+            if (mouse != null)
             {
-                bool leftClick = mouse.leftButton.wasPressedThisFrame;
-                bool middleClick = mouse.middleButton.wasPressedThisFrame;
-                bool rightClick = mouse.rightButton.wasPressedThisFrame;
-
-                payload.PrimaryAction |= leftClick;
-                payload.SecondaryAction |= middleClick;
-                payload.ThirdAction |= rightClick;
-
-                if (leftClick || middleClick || rightClick)
-                {
-                    if (TryGetMouseGroundPoint(mouse.position.ReadValue(), out Vector3 hitWorldPos))
-                    {
-                        payload.AimWorldPosition = hitWorldPos;
-                        Vector3 dir = hitWorldPos - transform.position;
-                        dir.y = 0f;
-                        if (dir.sqrMagnitude > 0.01f)
-                        {
-                            dir.Normalize();
-                            payload.AimDirection = new Vector2(dir.x, dir.z);
-                            payload.UseAimRotation = true;
-                        }
-                    }
-                }
+                payload.PrimaryAction |= mouse.leftButton.wasPressedThisFrame;
+                payload.ThirdAction |= mouse.rightButton.wasPressedThisFrame;
             }
         }
 
-        private void PollRightKeyboard(ref EntityInputPayload payload)
+        private static void PollRightKeyboard(ref EntityInputPayload payload)
         {
             var keyboard = Keyboard.current;
             if (keyboard == null) return;
@@ -118,48 +129,20 @@ namespace Laboratory.InputDrivers
                 (keyboard.rightArrowKey.isPressed ? 1f : 0f) - (keyboard.leftArrowKey.isPressed ? 1f : 0f),
                 (keyboard.upArrowKey.isPressed ? 1f : 0f) - (keyboard.downArrowKey.isPressed ? 1f : 0f)), 1f);
 
-            payload.PrimaryAction = keyboard.numpad1Key.wasPressedThisFrame
-                || keyboard.digit1Key.wasPressedThisFrame
-                || keyboard.commaKey.wasPressedThisFrame;
-
-            payload.SecondaryAction = keyboard.numpad2Key.wasPressedThisFrame
-                || keyboard.digit2Key.wasPressedThisFrame
-                || keyboard.periodKey.wasPressedThisFrame;
-
-            payload.ThirdAction = keyboard.numpad3Key.wasPressedThisFrame
-                || keyboard.digit3Key.wasPressedThisFrame
-                || keyboard.slashKey.wasPressedThisFrame;
-
-            payload.SprintAction = keyboard.numpad0Key.isPressed
-                || keyboard.digit0Key.isPressed
-                || keyboard.rightShiftKey.isPressed;
-
-            payload.JumpAction = keyboard.enterKey.isPressed
-                || keyboard.numpadEnterKey.isPressed;
-
-            payload.DashAction = keyboard.rightCtrlKey.wasPressedThisFrame
-                || keyboard.numpad4Key.wasPressedThisFrame
-                || keyboard.digit4Key.wasPressedThisFrame
-                || keyboard.rightAltKey.wasPressedThisFrame;
+            payload.PrimaryAction |= keyboard.numpad1Key.wasPressedThisFrame || keyboard.commaKey.wasPressedThisFrame;
+            payload.SecondaryAction |= keyboard.numpad2Key.wasPressedThisFrame;
+            payload.ThirdAction |= keyboard.numpad3Key.wasPressedThisFrame || keyboard.periodKey.wasPressedThisFrame;
+            payload.SprintAction |= keyboard.numpad0Key.isPressed || keyboard.rightShiftKey.isPressed;
+            payload.JumpAction |= keyboard.enterKey.isPressed || keyboard.numpadEnterKey.isPressed;
         }
 
-        private void PollGamepad(int gamepadIndex, ref EntityInputPayload payload)
+        private static void PollGamepad(Gamepad gamepad, ref EntityInputPayload payload)
         {
-            if (Gamepad.all.Count <= gamepadIndex) return;
-
-            var gamepad = Gamepad.all[gamepadIndex];
             if (gamepad == null) return;
 
-            Vector2 stick = gamepad.leftStick.ReadValue();
-            if (payload.MoveDirection == Vector2.zero && stick.sqrMagnitude > 0.02f)
+            if (payload.MoveDirection == Vector2.zero)
             {
-                payload.MoveDirection = Vector2.ClampMagnitude(stick, 1f);
-            }
-
-            Vector2 rightStick = gamepad.rightStick.ReadValue();
-            if (rightStick.sqrMagnitude > 0.1f)
-            {
-                payload.AimDirection = rightStick.normalized;
+                payload.MoveDirection = gamepad.leftStick.ReadValue();
             }
 
             payload.PrimaryAction |= gamepad.buttonWest.wasPressedThisFrame || gamepad.rightTrigger.wasPressedThisFrame;
@@ -167,42 +150,6 @@ namespace Laboratory.InputDrivers
             payload.ThirdAction |= gamepad.buttonNorth.wasPressedThisFrame || gamepad.rightShoulder.wasPressedThisFrame;
             payload.SprintAction |= gamepad.buttonEast.isPressed || gamepad.leftTrigger.isPressed;
             payload.JumpAction |= gamepad.buttonSouth.isPressed;
-            payload.DashAction |= gamepad.leftStickButton.wasPressedThisFrame || gamepad.dpad.down.wasPressedThisFrame;
-        }
-
-        private bool TryGetMouseGroundPoint(Vector2 screenPos, out Vector3 worldPoint)
-        {
-            if (_cachedCamera == null) _cachedCamera = Camera.main;
-            if (_cachedCamera == null)
-            {
-                worldPoint = default;
-                return false;
-            }
-
-            Ray ray = _cachedCamera.ScreenPointToRay(screenPos);
-            Plane groundPlane = new Plane(Vector3.up, new Vector3(0f, transform.position.y, 0f));
-            if (groundPlane.Raycast(ray, out float enter))
-            {
-                worldPoint = ray.GetPoint(enter);
-                return true;
-            }
-
-            worldPoint = default;
-            return false;
-        }
-
-        private static bool IsPointerOverUI()
-        {
-            return EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
-        }
-
-        /// <summary>
-        /// Binds a controllable target entity and player index at runtime (e.g. from LocalGameManager).
-        /// </summary>
-        public void BindControllable(IControllable target, int index)
-        {
-            _controllable = target;
-            playerIndex = index;
         }
     }
 }

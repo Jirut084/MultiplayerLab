@@ -1,37 +1,41 @@
 using System;
 using UnityEngine;
 
-namespace Laboratory.Core
+namespace DG333.Core
 {
-    public enum DamageType { Physical, Magic, TrueDamage }
+    public enum DamageType
+    {
+        Physical,
+        Magic,
+        TrueDamage
+    }
 
-    /// <summary>
-    /// Standardized payload for transmitting combat damage and knockback across IDamageable entities.
-    /// </summary>
     [Serializable]
     public struct DamageData
     {
-        public float Amount;
-        public int AttackerId;
-        public Vector3 HitPoint;
-        public Vector3 HitNormal;
-        public DamageType Type;
-        public float KnockbackForce;
+        public int AttackerId;          // playerIndex ของผู้สร้างความเสียหาย (-1 = บอท/สภาพแวดล้อม)
+        public int Amount;              // ปริมาณความเสียหาย
+        public Vector3 HitPoint;        // จุดกระทบ
+        public Vector3 HitNormal;       // เวกเตอร์สะท้อน
+        public DamageType Type;         // ประเภทความเสียหาย
 
-        public DamageData(
-            float amount,
-            int attackerId,
-            Vector3 hitPoint = default,
-            Vector3 hitNormal = default,
-            DamageType type = DamageType.Physical,
-            float knockbackForce = 0f)
+        public DamageData(int attackerId, int amount, Vector3 hitPoint, Vector3 hitNormal, DamageType type = DamageType.Physical)
         {
-            Amount = amount;
             AttackerId = attackerId;
+            Amount = amount;
             HitPoint = hitPoint;
             HitNormal = hitNormal;
             Type = type;
-            KnockbackForce = knockbackForce;
         }
+    }
+
+    public interface IDamageable
+    {
+        /// <summary>ลำดับผู้เล่น 0..3 (บอท = -1) ใช้กันการโจมตีตัวเอง</summary>
+        int PlayerIndex { get; }
+        int CurrentHealth { get; }
+        int MaxHealth { get; }
+        bool IsDead { get; }
+        void ApplyDamage(in DamageData data);
     }
 }

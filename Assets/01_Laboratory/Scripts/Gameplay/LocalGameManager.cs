@@ -1,468 +1,180 @@
-using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.SceneManagement;
-using Laboratory.Core;
-using Laboratory.Entities;
-using Laboratory.Events;
-using Laboratory.InputDrivers;
-using Laboratory.UI;
+using UnityEngine.InputSystem;
+using DG333.Core;
+using DG333.Events;
+using DG333.InputDrivers;
+using DG333.Entities;
 
-namespace Laboratory.Gameplay
+namespace DG333.Gameplay
 {
-    public enum MatchState
-    {
-        WaitingForPlayers,
-        Countdown,
-        Playing,
-        RoundEnded,
-        MatchSummary
-    }
-
     /// <summary>
-    /// Coordinates the local multiplayer match lifecycle, auto-spawning, 1P vs AI / 2P Local mode switching,
-    /// countdown locking, Best-of-3 scoring, simultaneous double-KO handling, and full round resets.
+    /// ผู้จัดการแมตช์โหมด Local (ไม่มี Mirror) — ใช้ MatchFlow ชุดเดียวกับ UM_GameStateManager ของ Online
+    /// Spawn ผู้เล่นตามจำนวนที่กำหนด (P1 = Keyboard/Mouse, P2+ = Gamepad) แล้วเดินกติกาแบบ Last-survivor
+    /// เป็น Host ของ IMatchFlowHost จึงยิง GameEvents ให้ HUD / VFX / กล้อง ชุดเดียวกับ Online
     /// </summary>
-    public class LocalGameManager : MonoBehaviour
+    public class LocalGameManager : MonoBehaviour, IMatchStateSource, IMatchCommands, IMatchFlowHost
     {
-        [Header("Spawn Settings")]
-        [SerializeField] private GameObject playerCharacterPrefab;
-        [SerializeField] private Transform spawnPointP1;
-        [SerializeField] private Transform spawnPointP2;
-        [SerializeField] private bool autoSpawnOnStart = true;
+        [Header("Players")]
+        [SerializeField] private GameObject _playerPrefab;
+        [SerializeField] private Transform[] _spawnPoints;
+        [Range(2, GameConstants.MAX_PLAYERS)]
+        [SerializeField] private int _playerCount = 2;
 
         [Header("Match Rules")]
-        [SerializeField] private int roundsToWin = 2;
-        [SerializeField] private float roundResetDelay = 2.4f;
-        [SerializeField] private bool showTitleOverlayOnStart = true;
-        [SerializeField] private bool defaultPlayer2AsAI = true;
-        [SerializeField] private AIDifficulty defaultAIDifficulty = AIDifficulty.Challenger;
+        [SerializeField] private float _countdownDuration = 3.0f;
+        [SerializeField] private int _roundsToWin = GameConstants.RoundsToWin;
+        [SerializeField] private float _roundResetDelay = GameConstants.RoundResetDelay;
+        [SerializeField] private float _matchSummaryDelay = GameConstants.MatchSummaryDelay;
 
-        private MatchState _currentState = MatchState.WaitingForPlayers;
-        private readonly Dictionary<int, int> _playerScores = new Dictionary<int, int>();
-        private readonly Dictionary<int, float> _damageDealt = new Dictionary<int, float>();
-        private readonly Dictionary<int, int> _dodges = new Dictionary<int, int>();
-        private readonly List<PlayerEntity> _activePlayers = new List<PlayerEntity>();
+        private readonly List<PlayerEntity> _players = new List<PlayerEntity>();
+        private readonly Dictionary<int, int> _wins = new Dictionary<int, int>();
 
-        private int _currentRound = 1;
-        private bool _p2IsAI;
-        private AIDifficulty _aiDifficulty;
-        private bool _roundEndCheckPending;
-        private Coroutine _flowCoroutine;
+        private MatchState _state = MatchState.WaitingForPlayers;
+        private float _countdown;
+        private bool _restartRequested;
 
-        private AudioCueManager _audioManager;
-        private GameFeelManager _feelManager;
-        private ArenaPickupSpawner _pickupSpawner;
-        private ArenaShellUI _shellUI;
-        private PlayerHUDView _hudView;
-        private MatchResultView _resultView;
+        // ---- IMatchStateSource ----
+        public bool IsOnline => true; // เซสชัน Local ทำงานตลอดเวลาที่ฉากเปิดอยู่
+        public MatchState State => _state;
+        public float CountdownRemaining => _countdown;
+        public int RoundsToWin => _roundsToWin;
+        public IReadOnlyDictionary<int, int> RoundWinsByPlayer => _wins;
 
-        public MatchState CurrentState => _currentState;
+        // ---- IMatchCommands ----
+        public bool CanRestart => _state == MatchState.MatchSummary;
 
-        private void Awake()
+        public void RequestRestart()
         {
-            _p2IsAI = defaultPlayer2AsAI;
-            _aiDifficulty = defaultAIDifficulty;
-            EnsureSupportSystems();
-        }
-
-        private void EnsureSupportSystems()
-        {
-            if (GetComponent<GameFeelManager>() == null) _feelManager = gameObject.AddComponent<GameFeelManager>();
-            else _feelManager = GetComponent<GameFeelManager>();
-
-            if (GetComponent<AudioCueManager>() == null) _audioManager = gameObject.AddComponent<AudioCueManager>();
-            else _audioManager = GetComponent<AudioCueManager>();
-
-            if (GetComponent<ArenaPickupSpawner>() == null) _pickupSpawner = gameObject.AddComponent<ArenaPickupSpawner>();
-            else _pickupSpawner = GetComponent<ArenaPickupSpawner>();
-
-            _hudView = FindFirstObjectByType<PlayerHUDView>();
-            _resultView = FindFirstObjectByType<MatchResultView>();
-
-            Canvas canvas = _hudView != null ? _hudView.GetComponentInParent<Canvas>() : FindFirstObjectByType<Canvas>();
-            if (canvas != null)
-            {
-                if (canvas.GetComponentInChildren<FloatingCombatTextManager>(true) == null)
-                {
-                    canvas.gameObject.AddComponent<FloatingCombatTextManager>();
-                }
-                _shellUI = canvas.GetComponentInChildren<ArenaShellUI>(true);
-                if (_shellUI == null)
-                {
-                    _shellUI = canvas.gameObject.AddComponent<ArenaShellUI>();
-                }
-            }
-        }
-
-        private void OnEnable()
-        {
-            GameEvents.OnPlayerDefeated += HandlePlayerDefeated;
-            GameEvents.OnPlayerDamaged += HandlePlayerDamaged;
-            GameEvents.OnPlayerDodged += HandlePlayerDodged;
-
-            if (_shellUI != null)
-            {
-                _shellUI.OnStartMatchRequested += HandleStartMatchRequested;
-                _shellUI.OnModeSwitchRequested += HandleModeSwitchRequested;
-                _shellUI.OnPauseToggled += HandlePauseToggled;
-                _shellUI.OnRestartRequested += RestartEntireScene;
-                _shellUI.OnUiClick += HandleUiClick;
-                _shellUI.OnSfxVolumeChanged += HandleSfxVolumeChanged;
-                _shellUI.OnMusicVolumeChanged += HandleMusicVolumeChanged;
-            }
-
-            if (_resultView != null)
-            {
-                _resultView.OnModeSelectRequested += HandleModeSelectRequested;
-            }
-        }
-
-        private void OnDisable()
-        {
-            GameEvents.OnPlayerDefeated -= HandlePlayerDefeated;
-            GameEvents.OnPlayerDamaged -= HandlePlayerDamaged;
-            GameEvents.OnPlayerDodged -= HandlePlayerDodged;
-
-            if (_shellUI != null)
-            {
-                _shellUI.OnStartMatchRequested -= HandleStartMatchRequested;
-                _shellUI.OnModeSwitchRequested -= HandleModeSwitchRequested;
-                _shellUI.OnPauseToggled -= HandlePauseToggled;
-                _shellUI.OnRestartRequested -= RestartEntireScene;
-                _shellUI.OnUiClick -= HandleUiClick;
-                _shellUI.OnSfxVolumeChanged -= HandleSfxVolumeChanged;
-                _shellUI.OnMusicVolumeChanged -= HandleMusicVolumeChanged;
-            }
-
-            if (_resultView != null)
-            {
-                _resultView.OnModeSelectRequested -= HandleModeSelectRequested;
-            }
+            if (CanRestart) _restartRequested = true;
         }
 
         private void Start()
         {
-            ResetMatchStats();
+            SpawnPlayers();
 
-            if (_shellUI != null && _audioManager != null)
+            StartCoroutine(MatchFlow.Run(this, new MatchFlow.Settings
             {
-                _shellUI.InitializeVolumes(_audioManager.SfxVolume, _audioManager.MusicVolume);
-                _shellUI.SetModeDisplay(_p2IsAI, _aiDifficulty);
+                MinPlayersToStart = _players.Count,
+                CountdownDuration = _countdownDuration,
+                RoundsToWin = _roundsToWin,
+                RoundResetDelay = _roundResetDelay,
+                MatchSummaryDelay = _matchSummaryDelay
+            }));
+        }
+
+        private void SpawnPlayers()
+        {
+            if (_playerPrefab == null)
+            {
+                Debug.LogError("[LocalGameManager] Player prefab is not assigned.");
+                return;
             }
-            if (_hudView != null) _hudView.SetModeContext(_p2IsAI, roundsToWin);
 
-            if (autoSpawnOnStart)
+            for (int i = 0; i < _playerCount; i++)
             {
-                SpawnInitialPlayers();
-                SetPlayersCombatLocked(true);
+                GetSpawn(i, out Vector3 pos, out Quaternion rot);
+                GameObject instance = Instantiate(_playerPrefab, pos, rot);
 
-                if (showTitleOverlayOnStart && _shellUI != null)
+                var entity = instance.GetComponent<PlayerEntity>();
+                entity.Initialize(i);
+                BindInput(instance, entity, i);
+                _players.Add(entity);
+            }
+        }
+
+        /// <summary>P1 = Keyboard Left / Gamepad 1, P2 = Keyboard Right / Gamepad 2 (เหมือน lab_01)</summary>
+        private static void BindInput(GameObject instance, PlayerEntity entity, int index)
+        {
+            var driver = instance.GetComponent<LocalPlayerInputDriver>();
+            if (driver == null)
+            {
+                driver = instance.AddComponent<LocalPlayerInputDriver>();
+            }
+
+            InputRoute route = (index == 0) ? InputRoute.KeyboardLeft : InputRoute.KeyboardRight;
+            driver.Bind(entity, route, index);
+            driver.enabled = true;
+
+            // ในฉาก Local Offline: ปิด PlayerInput เพื่อไม่ให้ผู้เล่นทั้งสองแย่งปุ่ม WASD เดียวกัน
+            // และให้ LocalPlayerInputDriver ส่ง MoveDirection ผ่าน StarterAssetsInputs โดยตรง
+            var playerInput = instance.GetComponent<PlayerInput>();
+            if (playerInput != null)
+            {
+                playerInput.enabled = false;
+            }
+        }
+
+        private void GetSpawn(int index, out Vector3 position, out Quaternion rotation)
+        {
+            position = new Vector3(index * 3f, 0f, 0f);
+            rotation = Quaternion.identity;
+
+            if (_spawnPoints == null || _spawnPoints.Length == 0) return;
+
+            Transform spawn = _spawnPoints[index % _spawnPoints.Length];
+            if (spawn == null) return;
+
+            position = spawn.position;
+            rotation = spawn.rotation;
+        }
+
+        // ---------------- IMatchFlowHost ----------------
+
+        int IMatchFlowHost.PlayerCount => _players.Count;
+
+        void IMatchFlowHost.SetState(MatchState state)
+        {
+            _state = state;
+            GameEvents.OnMatchStateChanged?.Invoke(state.ToString());
+        }
+
+        void IMatchFlowHost.SetCountdown(float secondsRemaining) => _countdown = secondsRemaining;
+
+        void IMatchFlowHost.ResetPlayersForRound()
+        {
+            for (int i = 0; i < _players.Count; i++)
+            {
+                GetSpawn(i, out Vector3 pos, out Quaternion rot);
+                _players[i].ResetForRound(pos, rot);
+            }
+        }
+
+        int IMatchFlowHost.GetAlivePlayers(out int lastAliveIndex)
+        {
+            int alive = 0;
+            lastAliveIndex = -1;
+            foreach (var p in _players)
+            {
+                if (p != null && !p.IsDead)
                 {
-                    SetState(MatchState.WaitingForPlayers);
-                    _shellUI.ShowTitleOverlay(true);
-                }
-                else
-                {
-                    StartNewMatch(_p2IsAI, _aiDifficulty);
-                }
-            }
-        }
-
-        private void SpawnInitialPlayers()
-        {
-            if (_activePlayers.Count > 0) return;
-
-            if (spawnPointP1 != null && playerCharacterPrefab != null)
-            {
-                SpawnPlayer(GameConstants.Player1Id, spawnPointP1.position, spawnPointP1.rotation);
-            }
-            if (spawnPointP2 != null && playerCharacterPrefab != null)
-            {
-                SpawnPlayer(GameConstants.Player2Id, spawnPointP2.position, spawnPointP2.rotation);
-            }
-        }
-
-        public PlayerEntity SpawnPlayer(int playerId, Vector3 position, Quaternion rotation)
-        {
-            GameObject instance = Instantiate(playerCharacterPrefab, position, rotation);
-            instance.name = $"Player_{playerId + 1}";
-
-            if (!instance.TryGetComponent<PlayerEntity>(out var entity))
-            {
-                entity = instance.AddComponent<PlayerEntity>();
-            }
-
-            if (!instance.TryGetComponent<LocalPlayerInputDriver>(out var localDriver))
-            {
-                localDriver = instance.AddComponent<LocalPlayerInputDriver>();
-            }
-            localDriver.BindControllable(entity, playerId);
-
-            if (playerId == GameConstants.Player2Id)
-            {
-                if (!instance.TryGetComponent<AIInputDriver>(out var aiDriver))
-                {
-                    aiDriver = instance.AddComponent<AIInputDriver>();
-                }
-                aiDriver.BindControllable(entity);
-                aiDriver.SetDifficulty(_aiDifficulty);
-                ApplyDriverForPlayer2(entity, _p2IsAI);
-            }
-
-            entity.Initialize(playerId);
-            _activePlayers.Add(entity);
-            return entity;
-        }
-
-        private void ApplyDriverForPlayer2(PlayerEntity p2, bool useAI)
-        {
-            if (p2 == null) return;
-            if (p2.TryGetComponent<LocalPlayerInputDriver>(out var localDriver))
-            {
-                localDriver.enabled = !useAI;
-            }
-            if (p2.TryGetComponent<AIInputDriver>(out var aiDriver))
-            {
-                aiDriver.SetDifficulty(_aiDifficulty);
-                aiDriver.enabled = useAI;
-            }
-        }
-
-        private void HandleStartMatchRequested(bool vsAI, AIDifficulty diff)
-        {
-            if (_shellUI != null) _shellUI.ShowTitleOverlay(false);
-            StartNewMatch(vsAI, diff);
-        }
-
-        private void HandleModeSwitchRequested(bool vsAI, AIDifficulty diff)
-        {
-            StartNewMatch(vsAI, diff);
-        }
-
-        private void HandleModeSelectRequested()
-        {
-            _roundEndCheckPending = false;
-            if (_flowCoroutine != null) StopCoroutine(_flowCoroutine);
-            SetState(MatchState.WaitingForPlayers);
-            ResetPlayersToSpawn();
-            SetPlayersCombatLocked(true);
-            if (_shellUI != null) _shellUI.ShowTitleOverlay(true);
-        }
-
-        private void HandlePauseToggled(bool paused)
-        {
-            if (_feelManager != null) _feelManager.SetPaused(paused);
-        }
-
-        private void HandleUiClick()
-        {
-            if (_audioManager != null) _audioManager.PlayUiClick();
-        }
-
-        private void HandleSfxVolumeChanged(float v)
-        {
-            if (_audioManager != null) _audioManager.SfxVolume = v;
-        }
-
-        private void HandleMusicVolumeChanged(float v)
-        {
-            if (_audioManager != null) _audioManager.MusicVolume = v;
-        }
-
-        public void StartNewMatch(bool vsAI, AIDifficulty difficulty)
-        {
-            _p2IsAI = vsAI;
-            _aiDifficulty = difficulty;
-            _currentRound = 1;
-            _roundEndCheckPending = false;
-
-            ResetMatchStats();
-            if (_activePlayers.Count > 1) ApplyDriverForPlayer2(_activePlayers[1], _p2IsAI);
-
-            if (_shellUI != null)
-            {
-                _shellUI.SetModeDisplay(_p2IsAI, _aiDifficulty);
-                _shellUI.ShowTitleOverlay(false);
-            }
-            if (_hudView != null) _hudView.SetModeContext(_p2IsAI, roundsToWin);
-
-            GameEvents.OnScoresUpdated?.Invoke(0, 0, _currentRound);
-
-            if (_flowCoroutine != null) StopCoroutine(_flowCoroutine);
-            _flowCoroutine = StartCoroutine(BeginRoundRoutine());
-        }
-
-        private void ResetMatchStats()
-        {
-            _playerScores[GameConstants.Player1Id] = 0;
-            _playerScores[GameConstants.Player2Id] = 0;
-            _damageDealt[GameConstants.Player1Id] = 0f;
-            _damageDealt[GameConstants.Player2Id] = 0f;
-            _dodges[GameConstants.Player1Id] = 0;
-            _dodges[GameConstants.Player2Id] = 0;
-        }
-
-        private IEnumerator BeginRoundRoutine()
-        {
-            ClearAllProjectiles();
-            if (_pickupSpawner != null) _pickupSpawner.ClearAllPickups();
-
-            ResetPlayersToSpawn();
-            SetPlayersCombatLocked(true);
-            SetState(MatchState.Countdown);
-
-            GameEvents.OnRoundStarted?.Invoke(_currentRound);
-            GameEvents.OnScoresUpdated?.Invoke(
-                _playerScores.GetValueOrDefault(GameConstants.Player1Id, 0),
-                _playerScores.GetValueOrDefault(GameConstants.Player2Id, 0),
-                _currentRound);
-
-            GameEvents.OnCountdownTick?.Invoke($"ROUND {_currentRound}");
-            yield return new WaitForSeconds(0.55f);
-
-            string[] beats = { "3", "2", "1" };
-            foreach (string beat in beats)
-            {
-                GameEvents.OnCountdownTick?.Invoke(beat);
-                yield return new WaitForSeconds(0.42f);
-            }
-
-            SetPlayersCombatLocked(false);
-            SetState(MatchState.Playing);
-            GameEvents.OnCountdownTick?.Invoke("FIGHT!");
-            yield return new WaitForSeconds(0.55f);
-            GameEvents.OnCountdownTick?.Invoke(string.Empty);
-
-            _flowCoroutine = null;
-        }
-
-        private void ResetPlayersToSpawn()
-        {
-            if (_activePlayers.Count > 0 && spawnPointP1 != null && _activePlayers[0] != null)
-            {
-                _activePlayers[0].ResetForNewRound(spawnPointP1.position, spawnPointP1.rotation);
-            }
-            if (_activePlayers.Count > 1 && spawnPointP2 != null && _activePlayers[1] != null)
-            {
-                _activePlayers[1].ResetForNewRound(spawnPointP2.position, spawnPointP2.rotation);
-            }
-        }
-
-        private void SetPlayersCombatLocked(bool locked)
-        {
-            foreach (var p in _activePlayers)
-            {
-                if (p != null) p.SetCombatInputLocked(locked);
-            }
-        }
-
-        private void HandlePlayerDamaged(int victimId, float amount, Vector3 hitPoint)
-        {
-            if (_currentState != MatchState.Playing) return;
-            int attackerId = victimId == GameConstants.Player1Id ? GameConstants.Player2Id : GameConstants.Player1Id;
-            _damageDealt[attackerId] = _damageDealt.GetValueOrDefault(attackerId, 0f) + amount;
-        }
-
-        private void HandlePlayerDodged(int playerId, Vector3 position)
-        {
-            if (_currentState != MatchState.Playing) return;
-            _dodges[playerId] = _dodges.GetValueOrDefault(playerId, 0) + 1;
-        }
-
-        private void HandlePlayerDefeated(int defeatedPlayerId)
-        {
-            if (_currentState != MatchState.Playing || _roundEndCheckPending) return;
-            _roundEndCheckPending = true;
-            StartCoroutine(EvaluateRoundEndNextFrame());
-        }
-
-        private IEnumerator EvaluateRoundEndNextFrame()
-        {
-            yield return null; // Wait end of frame to properly catch simultaneous Double KOs
-            _roundEndCheckPending = false;
-
-            if (_currentState != MatchState.Playing) yield break;
-
-            PlayerEntity lastSurvivor = null;
-            int aliveCount = 0;
-
-            foreach (var p in _activePlayers)
-            {
-                if (p != null && p.Health != null && p.Health.IsAlive)
-                {
-                    aliveCount++;
-                    lastSurvivor = p;
+                    alive++;
+                    lastAliveIndex = p.PlayerIndex;
                 }
             }
-
-            if (aliveCount <= 1)
-            {
-                int winnerId = lastSurvivor != null ? lastSurvivor.PlayerId : -1;
-                if (_flowCoroutine != null) StopCoroutine(_flowCoroutine);
-                _flowCoroutine = StartCoroutine(EndRoundRoutine(winnerId));
-            }
+            return alive;
         }
 
-        private IEnumerator EndRoundRoutine(int winnerId)
+        void IMatchFlowHost.ClearWins() => _wins.Clear();
+
+        void IMatchFlowHost.OnRoundWon(int winnerIndex, int totalWins)
         {
-            SetState(MatchState.RoundEnded);
-            SetPlayersCombatLocked(true);
-
-            if (winnerId >= 0)
-            {
-                _playerScores[winnerId] = _playerScores.GetValueOrDefault(winnerId, 0) + 1;
-            }
-
-            GameEvents.OnRoundWon?.Invoke(winnerId);
-            GameEvents.OnScoresUpdated?.Invoke(
-                _playerScores.GetValueOrDefault(GameConstants.Player1Id, 0),
-                _playerScores.GetValueOrDefault(GameConstants.Player2Id, 0),
-                _currentRound);
-
-            if (winnerId >= 0 && _playerScores[winnerId] >= roundsToWin)
-            {
-                yield return new WaitForSecondsRealtime(1.05f);
-                SetState(MatchState.MatchSummary);
-                GameEvents.OnMatchWon?.Invoke(winnerId);
-
-                if (_resultView != null)
-                {
-                    int p1Dmg = Mathf.RoundToInt(_damageDealt.GetValueOrDefault(0, 0f));
-                    int p2Dmg = Mathf.RoundToInt(_damageDealt.GetValueOrDefault(1, 0f));
-                    int p1Dodge = _dodges.GetValueOrDefault(0, 0);
-                    int p2Dodge = _dodges.GetValueOrDefault(1, 0);
-                    _resultView.SetSummaryText($"P1 DMG: {p1Dmg} (Dodges: {p1Dodge})   ·   P2 DMG: {p2Dmg} (Dodges: {p2Dodge})");
-                }
-                _flowCoroutine = null;
-            }
-            else
-            {
-                yield return new WaitForSecondsRealtime(roundResetDelay);
-                _currentRound++;
-                _flowCoroutine = StartCoroutine(BeginRoundRoutine());
-            }
+            _wins[winnerIndex] = totalWins;
+            GameEvents.OnScoreUpdated?.Invoke(winnerIndex, totalWins);
+            GameEvents.OnRoundWon?.Invoke(winnerIndex);
         }
 
-        private void SetState(MatchState state)
-        {
-            _currentState = state;
-            GameEvents.OnMatchStateChanged?.Invoke((int)state);
-        }
+        void IMatchFlowHost.OnRoundDraw() => GameEvents.OnSystemNotification?.Invoke("DRAW — no survivors");
 
-        private static void ClearAllProjectiles()
-        {
-            foreach (var proj in FindObjectsByType<MagicProjectile>(FindObjectsSortMode.None))
-            {
-                if (proj != null) Destroy(proj.gameObject);
-            }
-        }
+        void IMatchFlowHost.OnMatchWon(int winnerIndex) => GameEvents.OnMatchWon?.Invoke(winnerIndex);
 
-        private void RestartEntireScene()
+        void IMatchFlowHost.Announce(string message) => GameEvents.OnSystemNotification?.Invoke(message);
+
+        bool IMatchFlowHost.ConsumeRestartRequest()
         {
-            GameEvents.ClearAllSubscriptions();
-            Time.timeScale = 1f;
-            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+            if (!_restartRequested) return false;
+            _restartRequested = false;
+            return true;
         }
     }
 }

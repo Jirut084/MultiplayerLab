@@ -9,7 +9,7 @@ using UnityEngine;
 namespace DG333.Tools
 {
     [CustomEditor(typeof(ThirdPartyReadme))]
-    public class ThirdPartyReadmeEditor : Editor
+    public class ThirdPartyReadmeEditor : UnityEditor.Editor
     {
         private const float SPACE = 12f;
         private static readonly Color LINK_COLOR = new Color(0x00 / 255f, 0x78 / 255f, 0xDA / 255f, 1f);

@@ -1,12 +1,5 @@
 fileFormatVersion: 2
 guid: b0fa70abd2a79904cb00b175dfd8ec7e
-AssetOrigin:
-  serializedVersion: 1
-  productId: 196526
-  packageName: First Person + Third Person | Character Controllers
-  packageVersion: 2.0.1
-  assetPath: Assets/Starter Assets/Runtime/Mobile/UI/Images/UI_Icon_Sprint.png
-  uploadId: 998422
 TextureImporter:
   internalIDToNameTable:
   - first:
@@ -63,7 +56,9 @@ TextureImporter:
   spriteGenerateFallbackPhysicsShape: 1
   alphaUsage: 1
   alphaIsTransparency: 1
+  spriteTessellationMethod: 0
   spriteTessellationDetail: -1
+  spriteGeometrySubdivision: -1
   textureType: 8
   textureShape: 1
   singleChannelComponent: 0
@@ -173,3 +168,10 @@ TextureImporter:
   userData: 
   assetBundleName: 
   assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 196526
+  packageName: First Person + Third Person | Character Controllers
+  packageVersion: 2.0.1
+  assetPath: Assets/Starter Assets/Runtime/Mobile/UI/Images/UI_Icon_Sprint.png
+  uploadId: 998422

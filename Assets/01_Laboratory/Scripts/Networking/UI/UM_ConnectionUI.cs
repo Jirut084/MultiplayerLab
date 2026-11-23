@@ -1,0 +1,131 @@
+using UnityEngine;
+using UnityEngine.UI;
+using DG333.Core;
+
+namespace DG333.Networking
+{
+    public class UM_ConnectionUI : MonoBehaviour
+    {
+        [Header("Connection Control")]
+        [SerializeField] private MonoBehaviour _provider;
+
+        [Header("UI Components")]
+        [SerializeField] private GameObject _panelRoot;
+        [SerializeField] private Button _btnHost;
+        [SerializeField] private Button _btnClient;
+        [SerializeField] private Button _btnServerOnly;
+        [SerializeField] private Button _btnDisconnect;
+        [SerializeField] private InputField _inputIpAddress;
+        [SerializeField] private Text _textStatus;
+
+        private IConnectionControl _connection;
+
+        private void Start()
+        {
+            _connection = SceneInterface.Resolve<IConnectionControl>(_provider);
+
+            if (_btnHost != null) _btnHost.onClick.AddListener(OnHostClicked);
+            if (_btnClient != null) _btnClient.onClick.AddListener(OnClientClicked);
+            if (_btnServerOnly != null) _btnServerOnly.onClick.AddListener(OnServerOnlyClicked);
+            if (_btnDisconnect != null) _btnDisconnect.onClick.AddListener(OnDisconnectClicked);
+
+            if (_connection != null)
+            {
+                _connection.StateChanged += UpdateStateUI;
+                UpdateStateUI(_connection.CurrentState);
+            }
+        }
+
+        private void OnDestroy()
+        {
+            if (_connection != null)
+            {
+                _connection.StateChanged -= UpdateStateUI;
+            }
+        }
+
+        private void OnHostClicked()
+        {
+            _connection?.Host();
+        }
+
+        private void OnClientClicked()
+        {
+            if (_connection == null) return;
+
+            string address = _inputIpAddress != null ? _inputIpAddress.text : string.Empty;
+            _connection.Join(address);
+        }
+
+        private void OnServerOnlyClicked()
+        {
+            _connection?.StartServerOnly();
+        }
+
+        private void OnDisconnectClicked()
+        {
+            _connection?.Disconnect();
+        }
+
+        private void Update()
+        {
+            CheckConnectionAndSceneState();
+        }
+
+        private void CheckConnectionAndSceneState()
+        {
+            bool isConnected = _connection != null && _connection.CurrentState == NetworkConnectionState.InRoom;
+
+            if (!isConnected && (Mirror.NetworkServer.active || Mirror.NetworkClient.isConnected))
+            {
+                isConnected = true;
+            }
+
+            bool shouldHidePanel = isConnected;
+
+            if (_panelRoot != null && _panelRoot.activeSelf == shouldHidePanel)
+            {
+                _panelRoot.SetActive(!shouldHidePanel);
+            }
+
+            if (_btnDisconnect != null && _btnDisconnect.gameObject.activeSelf != isConnected)
+            {
+                _btnDisconnect.gameObject.SetActive(isConnected);
+            }
+
+            if (_textStatus != null)
+            {
+                if (_connection != null)
+                {
+                    _textStatus.text = $"Status: {_connection.CurrentState}";
+                }
+                else if (Mirror.NetworkServer.active && Mirror.NetworkClient.isConnected)
+                {
+                    _textStatus.text = "Status: Host";
+                }
+                else if (Mirror.NetworkClient.isConnected)
+                {
+                    _textStatus.text = "Status: Client";
+                }
+                else if (Mirror.NetworkServer.active)
+                {
+                    _textStatus.text = "Status: Server";
+                }
+                else
+                {
+                    _textStatus.text = "Status: Offline";
+                }
+            }
+        }
+
+        private void UpdateStateUI(NetworkConnectionState state)
+        {
+            if (_textStatus != null)
+            {
+                _textStatus.text = $"Status: {state}";
+            }
+
+            CheckConnectionAndSceneState();
+        }
+    }
+}

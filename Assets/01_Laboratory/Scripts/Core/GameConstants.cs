@@ -1,49 +1,59 @@
-namespace Laboratory.Core
+namespace DG333.Core
 {
     /// <summary>
     /// Centralized game configuration constants and layer/tag names.
+    /// ค่าคงที่เกมเพลย์และเน็ตเวิร์กที่ใช้ร่วมกันทุกระบบ
     /// </summary>
     public static class GameConstants
     {
-        // Player Identification
-        public const int Player1Id = 0;
-        public const int Player2Id = 1;
+        public const string TAG_PLAYER = "Player";
+        public const string TAG_PROJECTILE = "Projectile";
+        public const string TAG_ENEMY = "Enemy";
 
-        // Combat Constants
-        public const float DefaultMaxHealth = 100f;
-        public const float DefaultMoveSpeed = 5.0f;
-        public const float DefaultSprintSpeed = 8.0f;
-        public const float DefaultCleaveAngle = 125f;
-        public const float DefaultCleaveRadius = 2.65f;
+        /// <summary>IDamageable.PlayerIndex ของวัตถุที่ต้องป้องกัน (ฐาน) — บอท = -1, ผู้เล่น = 0..3</summary>
+        public const int ObjectivePlayerIndex = -2;
 
-        // Dash & i-Frame Constants
-        public const float DefaultDashSpeed = 19f;
-        public const float DefaultDashDuration = 0.18f;
-        public const float DefaultDashCooldown = 1.15f;
-        public const float DefaultDashIFrameDuration = 0.28f;
+        public const string SCENE_LOBBY = "04-UM-Lobby";
+        public const string SCENE_GAMEPLAY = "03-UM-BaseDefense";
 
-        // Stamina & Sprint Constants
+        public const int DEFAULT_PORT = 7777;
+        public const int MAX_PLAYERS = 4;
+        public const int ROUND_DURATION_SECONDS = 90;
+        public const int SCORE_TO_WIN = 5;
+
+        // Session Property Keys
+        public const string KEY_PLAYER_NAME = "PlayerName";
+        public const string KEY_PLAYER_TEAM = "PlayerTeam";
+        public const string KEY_PLAYER_READY = "PlayerReady";
+        public const string KEY_PLAYER_SCORE = "PlayerScore";
+        public const string KEY_MATCH_STATE = "MatchState";
+
+        // ---- ค่าเกมเพลย์จาก lab_01-local-multiplayer (คงค่าเดิมทุกตัว) ----
+
+        // Health / Combat
+        public const int DefaultMaxHealth = 100;
+        public const float DefaultCleaveAngle = 120f;
+        public const float DefaultCleaveRadius = 2.5f;
+        public const float AttackCooldown = 0.35f;
+        public const float ComboResetTime = 1.2f;
+        public const float AoeRadius = 4.0f;
+        public const int AoeDamage = 25;
+        public const float AoeCooldown = 2.0f;
+
+        // Stamina & Sprint
         public const float DefaultMaxStamina = 100f;
-        public const float StaminaDrainRate = 22f;           // Stamina drained per second while sprinting
-        public const float StaminaRegenRate = 20f;           // Stamina regenerated per second
-        public const float StaminaRegenDelay = 0.85f;        // Delay in seconds before stamina begins regenerating
-        public const float StaminaRecoveryThreshold = 20f;   // Stamina required to resume sprinting after exhaustion (20%)
+        public const float StaminaDrainRate = 25f;          // ต่อวินาทีขณะวิ่งเร็ว
+        public const float StaminaRegenRate = 15f;          // ต่อวินาที
+        public const float StaminaRegenDelay = 1.0f;        // หน่วงก่อนเริ่มฟื้น
+        public const float StaminaRecoveryThreshold = 20f;  // ต้องมีถึงค่านี้จึงวิ่งได้อีกหลังหมดแรง
 
-        // Pickup / Buff Constants
-        public const float FuryDamageMultiplier = 1.35f;
-        public const float FurySpeedMultiplier = 1.2f;
-        public const float FuryDuration = 7.0f;
-        public const float HealOrbAmount = 30f;
+        // Match Rules (Last-survivor rounds)
+        public const int RoundsToWin = 2;
+        public const float RoundResetDelay = 3.0f;
+        public const float MatchSummaryDelay = 1.0f;
+        public const int MinPlayersToStart = 2;
 
-        // Arena Playable Bounds (aligned with Environment_Prefab floor)
-        public const float ArenaCenterX = 4.27f;
-        public const float ArenaCenterZ = 13.48f;
-        public const float ArenaMinX = -8.5f;
-        public const float ArenaMaxX = 17.0f;
-        public const float ArenaMinZ = 1.5f;
-        public const float ArenaMaxZ = 25.5f;
-
-        // Camera Constants
+        // Camera
         public const float CameraIsometricPitch = 38f;
         public const float CameraIsometricYaw = 45f;
     }

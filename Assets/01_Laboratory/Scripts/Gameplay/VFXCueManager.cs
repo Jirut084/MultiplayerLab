@@ -1,243 +1,119 @@
-using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
-using Laboratory.Core;
-using Laboratory.Events;
+using DG333.Core;
+using DG333.Events;
 
-namespace Laboratory.Gameplay
+namespace DG333.Presentation
 {
     /// <summary>
-    /// Presentation Layer component that listens to decoupled GameEvents and instantiates
-    /// visual effects for combo slashes, AoE shockwave rings, projectile impacts, dashes, dodges, and pickups.
+    /// Presentation: ฟัง GameEvents แล้วสร้าง VFX (ฟันดาบ, AoE, จุดกระทบ, ตาย) — พอร์ตจาก lab_01
+    /// Event มาจาก ClientRpc ทุกเครื่อง จึงเห็นเอฟเฟกต์ตรงกันทั้งห้อง
     /// </summary>
     public class VFXCueManager : MonoBehaviour
     {
         [Header("Ability VFX Prefabs")]
-        [SerializeField] private GameObject cleaveSlashVfxPrefab;       // Ability 0: Cleave Slash
-        [SerializeField] private GameObject cleaveFinisherVfxPrefab;    // Combo Step 3 Finisher Slash (optional)
-        [SerializeField] private Vector3 cleaveSlashOffset = new Vector3(0f, 1.0f, 0f);
-        [SerializeField] private GameObject aoeBurstVfxPrefab;          // Ability 1: AoE Burst
-        [SerializeField] private Vector3 aoeBurstOffset = Vector3.zero;
+        [SerializeField] private GameObject _cleaveSlashVfxPrefab; // Ability 0
+        [SerializeField] private Vector3 _cleaveSlashOffset = new Vector3(0f, 1.0f, 0f);
+        [SerializeField] private GameObject _aoeBurstVfxPrefab;    // Ability 1
+        [SerializeField] private Vector3 _aoeBurstOffset = new Vector3(0f, 0.2f, 0f);
 
         [Header("Damage & Impact VFX Prefabs")]
-        [SerializeField] private GameObject hitImpactVfxPrefab;
-        [SerializeField] private Vector3 hitImpactOffset = new Vector3(0f, 1.0f, 0f);
-        [SerializeField] private GameObject defeatBurstVfxPrefab;
-        [SerializeField] private Vector3 defeatBurstOffset = new Vector3(0f, 1.0f, 0f);
+        [SerializeField] private GameObject _hitImpactVfxPrefab;
+        [SerializeField] private Vector3 _hitImpactOffset = new Vector3(0f, 1.0f, 0f);
+        [SerializeField] private GameObject _defeatBurstVfxPrefab;
+        [SerializeField] private Vector3 _defeatBurstOffset = new Vector3(0f, 1.0f, 0f);
 
-        [Header("VFX Auto-Cleanup Lifetimes (Seconds)")]
-        [SerializeField] private float cleaveSlashLifetime = 0.6f;
-        [SerializeField] private float aoeBurstLifetime = 1.0f;
-        [SerializeField] private float hitImpactLifetime = 0.5f;
-        [SerializeField] private float defeatBurstLifetime = 1.2f;
-        [SerializeField] private float defaultVfxLifetime = 0.8f;
+        [Header("Network AI VFX")]
+        [Tooltip("วงเตือนบนพื้นก่อนบอทโจมตี (Cylinder แบนเส้นผ่านศูนย์กลาง 1 หน่วย — ปรับขนาดตามรัศมี)")]
+        [SerializeField] private GameObject _telegraphPrefab;
+
+        [Header("Auto-Cleanup Lifetimes (Seconds)")]
+        [SerializeField] private float _cleaveSlashLifetime = 0.6f;
+        [SerializeField] private float _aoeBurstLifetime = 1.0f;
+        [SerializeField] private float _hitImpactLifetime = 0.5f;
+        [SerializeField] private float _defeatBurstLifetime = 1.2f;
+        [SerializeField] private float _defaultVfxLifetime = 0.8f;
 
         private readonly Dictionary<int, Transform> _playerTransforms = new Dictionary<int, Transform>();
-        private int _lastCleaveHandledFrame = -1;
-        private Material _ringMat;
-
-        private void Awake()
-        {
-            Shader ringShader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Sprites/Default");
-            _ringMat = new Material(ringShader);
-        }
 
         private void OnEnable()
         {
             GameEvents.OnPlayerSpawned += HandlePlayerSpawned;
-            GameEvents.OnCleaveComboCast += HandleCleaveComboCast;
+            GameEvents.OnPlayerDespawned += HandlePlayerDespawned;
             GameEvents.OnAbilityCast += HandleAbilityCast;
             GameEvents.OnPlayerDamaged += HandlePlayerDamaged;
-            GameEvents.OnPlayerDodged += HandlePlayerDodged;
-            GameEvents.OnPlayerDefeated += HandlePlayerDefeated;
-            GameEvents.OnProjectileImpact += HandleProjectileImpact;
-            GameEvents.OnPickupCollected += HandlePickupCollected;
+            GameEvents.OnPlayerDied += HandlePlayerDied;
+            GameEvents.OnTelegraph += HandleTelegraph;
+            GameEvents.OnEnemyDefeated += HandleEnemyDefeated;
         }
 
         private void OnDisable()
         {
             GameEvents.OnPlayerSpawned -= HandlePlayerSpawned;
-            GameEvents.OnCleaveComboCast -= HandleCleaveComboCast;
+            GameEvents.OnPlayerDespawned -= HandlePlayerDespawned;
             GameEvents.OnAbilityCast -= HandleAbilityCast;
             GameEvents.OnPlayerDamaged -= HandlePlayerDamaged;
-            GameEvents.OnPlayerDodged -= HandlePlayerDodged;
-            GameEvents.OnPlayerDefeated -= HandlePlayerDefeated;
-            GameEvents.OnProjectileImpact -= HandleProjectileImpact;
-            GameEvents.OnPickupCollected -= HandlePickupCollected;
+            GameEvents.OnPlayerDied -= HandlePlayerDied;
+            GameEvents.OnTelegraph -= HandleTelegraph;
+            GameEvents.OnEnemyDefeated -= HandleEnemyDefeated;
         }
 
-        private void OnDestroy()
+        private void HandlePlayerSpawned(int playerIndex, GameObject player)
         {
-            if (_ringMat != null) Destroy(_ringMat);
+            _playerTransforms[playerIndex] = player.transform;
         }
 
-        private void HandlePlayerSpawned(int playerId, Transform playerTransform)
+        private void HandlePlayerDespawned(int playerIndex)
         {
-            _playerTransforms[playerId] = playerTransform;
+            _playerTransforms.Remove(playerIndex);
         }
 
-        private void HandleCleaveComboCast(int playerId, int comboStep, Vector3 castPosition, Quaternion castRotation)
+        private void HandleAbilityCast(int playerIndex, Vector3 position, Quaternion rotation, int abilityId)
         {
-            _lastCleaveHandledFrame = Time.frameCount;
-
-            GameObject prefab = (comboStep == 2 && cleaveFinisherVfxPrefab != null)
-                ? cleaveFinisherVfxPrefab
-                : cleaveSlashVfxPrefab;
-
-            if (prefab != null)
+            // abilityId:
+            // 0 (Cleave) = แสดง Cleave Slash สำหรับการโจมตีประชิด
+            // 1 (AoE) = แสดง AoE Burst สำหรับสกิลประชิดรอบตัว
+            // การยิงกระสุน (คลิกซ้าย / Projectile) ไม่ต้องแสดง Effect จาก VFXCueManager เพราะตัวกระสุนมีโมเดลและเอฟเฟกต์การชนในตัวเองอยู่แล้ว
+            if (abilityId == MeleeCombat.CleaveAbilityId)
             {
-                GameObject instance = SpawnAndScheduleDestroy(prefab, castPosition + cleaveSlashOffset, castRotation, cleaveSlashLifetime);
-                if (comboStep == 2 && instance != null)
-                {
-                    instance.transform.localScale *= 1.35f;
-                }
+                Spawn(_cleaveSlashVfxPrefab, position + _cleaveSlashOffset, rotation, _cleaveSlashLifetime);
             }
-
-            if (comboStep == 2)
+            else if (abilityId == MeleeCombat.AoeAbilityId)
             {
-                StartCoroutine(SpawnShockwaveRingRoutine(castPosition + Vector3.up * 0.1f, 3.0f, 0.22f, ArenaPalette.GoldAccent));
+                Spawn(_aoeBurstVfxPrefab, position + _aoeBurstOffset, rotation, _aoeBurstLifetime);
             }
         }
 
-        private void HandleAbilityCast(int playerId, Vector3 castPosition, Quaternion castRotation, int abilityId)
+        private void HandlePlayerDamaged(int playerIndex, int amount, Vector3 hitPoint)
         {
-            if (abilityId == 0)
-            {
-                if (_lastCleaveHandledFrame == Time.frameCount) return;
-                if (cleaveSlashVfxPrefab != null)
-                {
-                    SpawnAndScheduleDestroy(cleaveSlashVfxPrefab, castPosition + cleaveSlashOffset, castRotation, cleaveSlashLifetime);
-                }
-                return;
-            }
-
-            if (abilityId == 1)
-            {
-                if (aoeBurstVfxPrefab != null)
-                {
-                    SpawnAndScheduleDestroy(aoeBurstVfxPrefab, castPosition + aoeBurstOffset, castRotation, aoeBurstLifetime);
-                }
-                StartCoroutine(SpawnShockwaveRingRoutine(castPosition + Vector3.up * 0.08f, 4.2f, 0.28f, ArenaPalette.GetPlayerColor(playerId)));
-                return;
-            }
-
-            if (abilityId == 2)
-            {
-                // Projectile muzzle pulse
-                StartCoroutine(SpawnShockwaveRingRoutine(castPosition, 0.7f, 0.16f, ArenaPalette.ArcaneCyan));
-                return;
-            }
-
-            if (abilityId == 3)
-            {
-                // Dash wind ring
-                StartCoroutine(SpawnShockwaveRingRoutine(castPosition, 1.35f, 0.22f, ArenaPalette.ArcaneCyan));
-            }
+            Spawn(_hitImpactVfxPrefab, hitPoint + _hitImpactOffset, Quaternion.identity, _hitImpactLifetime);
         }
 
-        private void HandlePlayerDamaged(int playerId, float damageAmount, Vector3 hitPoint)
+        private void HandlePlayerDied(int victimIndex, int killerIndex)
         {
-            if (hitImpactVfxPrefab != null)
-            {
-                GameObject fx = SpawnAndScheduleDestroy(hitImpactVfxPrefab, hitPoint + hitImpactOffset * 0.25f, Quaternion.identity, hitImpactLifetime);
-                if (fx != null && damageAmount >= 24f) fx.transform.localScale *= 1.35f;
-            }
+            Vector3 pos = _playerTransforms.TryGetValue(victimIndex, out var t) && t != null ? t.position : transform.position;
+            Spawn(_defeatBurstVfxPrefab, pos + _defeatBurstOffset, Quaternion.identity, _defeatBurstLifetime);
         }
 
-        private void HandlePlayerDodged(int playerId, Vector3 position)
+        private void HandleTelegraph(Vector3 center, float radius, float duration)
         {
-            StartCoroutine(SpawnShockwaveRingRoutine(position + Vector3.up * 0.12f, 1.9f, 0.25f, ArenaPalette.ArcaneCyan));
+            if (_telegraphPrefab == null) return;
+
+            GameObject ring = Instantiate(_telegraphPrefab, center + Vector3.up * 0.05f, Quaternion.identity);
+            ring.transform.localScale = new Vector3(radius * 2f, ring.transform.localScale.y, radius * 2f);
+            Destroy(ring, Mathf.Max(0.1f, duration));
         }
 
-        private void HandlePlayerDefeated(int playerId)
+        private void HandleEnemyDefeated(Vector3 position)
         {
-            if (defeatBurstVfxPrefab != null)
-            {
-                Vector3 spawnPos = _playerTransforms.TryGetValue(playerId, out var t) && t != null ? t.position : transform.position;
-                SpawnAndScheduleDestroy(defeatBurstVfxPrefab, spawnPos + defeatBurstOffset, Quaternion.identity, defeatBurstLifetime);
-            }
+            Spawn(_defeatBurstVfxPrefab, position + _defeatBurstOffset, Quaternion.identity, _defeatBurstLifetime);
         }
 
-        private void HandleProjectileImpact(Vector3 position, bool hitEntity)
+        private void Spawn(GameObject prefab, Vector3 position, Quaternion rotation, float lifetime)
         {
-            if (!hitEntity && hitImpactVfxPrefab != null)
-            {
-                GameObject fx = SpawnAndScheduleDestroy(hitImpactVfxPrefab, position, Quaternion.identity, 0.4f);
-                if (fx != null) fx.transform.localScale *= 0.65f;
-            }
-        }
-
-        private void HandlePickupCollected(int playerId, int pickupType, Vector3 position)
-        {
-            Color color = pickupType switch
-            {
-                0 => ArenaPalette.EmeraldHeal,
-                1 => ArenaPalette.GoldAccent,
-                _ => ArenaPalette.ArcaneCyan
-            };
-            StartCoroutine(SpawnShockwaveRingRoutine(position + Vector3.up * 0.12f, 2.2f, 0.30f, color));
-        }
-
-        private GameObject SpawnAndScheduleDestroy(GameObject prefab, Vector3 position, Quaternion rotation, float lifetime = -1f)
-        {
+            if (prefab == null) return;
             GameObject instance = Instantiate(prefab, position, rotation);
-            float duration = lifetime > 0f ? lifetime : defaultVfxLifetime;
-            StartCoroutine(StopParticlesThenDestroy(instance, duration));
-            return instance;
-        }
-
-        private static IEnumerator StopParticlesThenDestroy(GameObject instance, float totalDuration)
-        {
-            float emitTime = Mathf.Max(0.15f, totalDuration * 0.6f);
-            yield return new WaitForSeconds(emitTime);
-            if (instance != null)
-            {
-                foreach (var ps in instance.GetComponentsInChildren<ParticleSystem>(true))
-                {
-                    if (ps != null) ps.Stop(true, ParticleSystemStopBehavior.StopEmitting);
-                }
-            }
-            yield return new WaitForSeconds(Mathf.Max(0.1f, totalDuration - emitTime));
-            if (instance != null) Destroy(instance);
-        }
-
-        private IEnumerator SpawnShockwaveRingRoutine(Vector3 center, float maxRadius, float duration, Color color)
-        {
-            var go = new GameObject("VFX_ShockwaveRing");
-            go.transform.position = center;
-            var lr = go.AddComponent<LineRenderer>();
-            lr.useWorldSpace = false;
-            lr.loop = true;
-            lr.sharedMaterial = _ringMat;
-            lr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            lr.receiveShadows = false;
-            const int segments = 32;
-            lr.positionCount = segments;
-
-            float elapsed = 0f;
-            while (elapsed < duration)
-            {
-                elapsed += Time.deltaTime;
-                float t = Ease.OutCubic(Mathf.Clamp01(elapsed / duration));
-                float radius = Mathf.Lerp(0.35f, maxRadius, t);
-                float width = Mathf.Lerp(0.22f, 0.02f, t);
-                Color c = new Color(color.r, color.g, color.b, 1f - t);
-
-                lr.startWidth = width;
-                lr.endWidth = width;
-                lr.startColor = c;
-                lr.endColor = c;
-
-                for (int i = 0; i < segments; i++)
-                {
-                    float a = (i / (float)segments) * Mathf.PI * 2f;
-                    lr.SetPosition(i, new Vector3(Mathf.Cos(a) * radius, 0f, Mathf.Sin(a) * radius));
-                }
-
-                yield return null;
-            }
-
-            Destroy(go);
+            Destroy(instance, lifetime > 0f ? lifetime : _defaultVfxLifetime);
         }
     }
 }

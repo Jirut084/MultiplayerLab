@@ -1,25 +1,28 @@
 using System;
 using UnityEngine;
 
-namespace Laboratory.Core
+namespace DG333.Core
 {
     /// <summary>
-    /// Command Contract: Data structure transferring player input intent from Input Drivers to Controllable Entities.
-    /// Pure data contract without hardware or network dependencies.
+    /// Command Pattern Payload สำหรับส่งข้อมูลการควบคุมจาก Driver/Controller ไปยัง Entity
+    /// ทำงานได้ทั้ง Local Hardware Input, AI Decision และ Client-to-Server Network Commands
     /// </summary>
     [Serializable]
     public struct EntityInputPayload
     {
-        public uint Tick;                // Frame/Tick sequence counter
-        public Vector2 MoveDirection;    // Camera-relative movement vector on XZ plane
-        public Vector2 AimDirection;     // Aim direction vector (Gamepad Stick / Mouse Plane)
-        public Vector3 AimWorldPosition; // Target world position (Mouse Ground-Plane Raycast hit)
-        public bool UseAimRotation;      // True when pointer aim should snap character facing on attack
-        public bool PrimaryAction;       // Primary attack trigger (3-Hit Melee Cleave Combo)
-        public bool SecondaryAction;     // Projectile attack trigger
-        public bool ThirdAction;         // AoE burst trigger
-        public bool SprintAction;        // Sprint action consuming Stamina
-        public bool JumpAction;          // Jump button held
-        public bool DashAction;          // Dash / Dodge Roll trigger (grants brief i-Frames)
+        public uint Tick;               // Tick number สำหรับ Timestamp / Reconciliation
+        public Vector2 MoveDirection;   // ทิศทางการเคลื่อนที่แกน (X, Y)
+        public Vector2 AimDirection;    // ทิศทางการเล็งผ่าน Stick หรือ Mouse
+        public Vector3 AimWorldPosition;// พิกัดเล็งบนระนาบ 3D World Space
+        public bool PrimaryAction;      // โจมตีหลัก: Melee Cleave
+        public bool SecondaryAction;    // โจมตีระยะไกล: ยิงกระสุน (Projectile)
+        public bool ThirdAction;        // สกิล AoE Burst 360°
+        public bool SprintAction;       // ปุ่มวิ่งเร็ว (ใช้ Stamina)
+        public bool JumpAction;         // ปุ่มกระโดด
+    }
+
+    public interface IControllable
+    {
+        void ProcessInput(in EntityInputPayload payload);
     }
 }
