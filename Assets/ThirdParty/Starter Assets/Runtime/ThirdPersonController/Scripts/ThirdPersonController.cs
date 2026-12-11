@@ -130,11 +130,10 @@ namespace StarterAssets
             {
                 _mainCamera = GameObject.FindGameObjectWithTag("MainCamera");
             }
-
-            // DG333: cache CharacterController in Awake, not Start. UM_Player disables this component,
-            // so Start never runs, yet Unity still delivers animation events (OnFootstep/OnLand) to
-            // disabled components; with _controller assigned only in Start they threw NullReferenceException.
-            _controller = GetComponent<CharacterController>();
+            if (_controller == null)
+            {
+                _controller = GetComponent<CharacterController>();
+            }
         }
 
         private void Start()
@@ -142,6 +141,7 @@ namespace StarterAssets
             _cinemachineTargetYaw = CinemachineCameraTarget.transform.rotation.eulerAngles.y;
             
             _hasAnimator = TryGetComponent(out _animator);
+            _controller = GetComponent<CharacterController>();
             _input = GetComponent<StarterAssetsInputs>();
 #if ENABLE_INPUT_SYSTEM
             _playerInput = GetComponent<PlayerInput>();
@@ -377,10 +377,17 @@ namespace StarterAssets
         {
             if (animationEvent.animatorClipInfo.weight > 0.5f)
             {
-                if (FootstepAudioClips.Length > 0)
+                // UM: Remote Player ปิด component นี้ไว้ (Start() ไม่ทำงาน) แต่ Animation Event ยังถูกเรียก จึงหา CharacterController เอง
+                if (_controller == null) _controller = GetComponent<CharacterController>();
+                if (FootstepAudioClips != null && FootstepAudioClips.Length > 0)
                 {
                     var index = Random.Range(0, FootstepAudioClips.Length);
-                    AudioSource.PlayClipAtPoint(FootstepAudioClips[index], transform.TransformPoint(_controller.center), FootstepAudioVolume);
+                    var clip = FootstepAudioClips[index];
+                    if (clip != null)
+                    {
+                        Vector3 pos = _controller != null ? transform.TransformPoint(_controller.center) : transform.position;
+                        AudioSource.PlayClipAtPoint(clip, pos, FootstepAudioVolume);
+                    }
                 }
             }
         }
@@ -389,7 +396,12 @@ namespace StarterAssets
         {
             if (animationEvent.animatorClipInfo.weight > 0.5f)
             {
-                AudioSource.PlayClipAtPoint(LandingAudioClip, transform.TransformPoint(_controller.center), FootstepAudioVolume);
+                if (_controller == null) _controller = GetComponent<CharacterController>();
+                if (LandingAudioClip != null)
+                {
+                    Vector3 pos = _controller != null ? transform.TransformPoint(_controller.center) : transform.position;
+                    AudioSource.PlayClipAtPoint(LandingAudioClip, pos, FootstepAudioVolume);
+                }
             }
         }
     }

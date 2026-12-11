@@ -22,6 +22,7 @@ namespace DG333.Networking
     /// - Lab 04: Primary (J) / Third (L) ส่งต่อให้ UM_PlayerCombat ขอโจมตีระยะประชิดผ่าน [Command]
     /// - Lab 05: วิ่งเร็วตาม Stamina (UM_PlayerStamina) และหยุดรับ Input เมื่อตาย (UM_Health.IsDead)
     /// - Lab 06: หยุดรับ Input ขณะพิมพ์แชต (ChatUIManager.OnTypingChanged)
+    /// - Lab 07: Server รีเซ็ตผู้เล่นตอนเริ่มรอบใหม่ (HP/Stamina/Combat + วาร์ปกลับจุดเกิดโดยไม่ดีดกลับ)
     /// </summary>
     [RequireComponent(typeof(NetworkIdentity))]
     public class UM_PlayerNetworkController : NetworkBehaviour, IControllable
@@ -42,6 +43,16 @@ namespace DG333.Networking
         private UM_PlayerStamina _stamina;           // Lab 05
         private UM_Health _health;                   // Lab 05
         private bool _typingBlocked;                 // Lab 06
+        private NetworkTransformBase _networkTransform;     // Lab 07
+        private CharacterController _characterController;   // Lab 07
+
+        // Lab 07: Reflection สำหรับแก้ baseline ของ Delta Compression ใน NetworkTransformReliable หลัง ServerTeleport
+        private static readonly System.Reflection.FieldInfo LastSerializedPosField =
+            typeof(NetworkTransformReliable).GetField("lastSerializedPosition", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+        private static readonly System.Reflection.FieldInfo LastDeserializedPosField =
+            typeof(NetworkTransformReliable).GetField("lastDeserializedPosition", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+        private static readonly System.Reflection.FieldInfo LastField =
+            typeof(NetworkTransformReliable).GetField("last", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
 
         public int PlayerIndex => _playerIndex;
 
@@ -56,6 +67,8 @@ namespace DG333.Networking
             _combat = GetComponent<UM_PlayerCombat>();             // Lab 04
             _stamina = GetComponent<UM_PlayerStamina>();           // Lab 05
             _health = GetComponent<UM_Health>();                   // Lab 05
+            _networkTransform = GetComponent<NetworkTransformBase>();      // Lab 07
+            _characterController = GetComponent<CharacterController>();    // Lab 07
         }
 
         // ---------------- Server ----------------
@@ -76,6 +89,76 @@ namespace DG333.Networking
         public void ServerAssignIndex(int index)
         {
             _playerIndex = index;
+        }
+
+        /// <summary>Lab 07: เริ่มรอบใหม่ — คืน HP/Stamina/Combat แล้ววาร์ปกลับจุดเกิด (เรียกจาก UM_GameStateManager)</summary>
+        [Server]
+        public void ServerResetForRound(Vector3 position, Quaternion rotation)
+        {
+            if (_health != null) _health.ServerResetHealth();
+            if (_stamina != null) _stamina.ServerResetStamina();
+            if (_combat != null) _combat.ServerResetCombat();
+
+            // 1. ย้ายตำแหน่งบน Server โดยปิด CharacterController ก่อน
+            TeleportCharacter(position, rotation);
+
+            // 2. แจ้ง NetworkTransform ให้ Teleport (ไม่ Interpolate จากตำแหน่งเดิม) และแก้ baseline ของ Delta
+            if (_networkTransform != null)
+            {
+                _networkTransform.ServerTeleport(position, rotation);
+                FixReliableDelta(position, rotation);
+            }
+
+            // 3. ให้ทุกเครื่องย้ายตำแหน่งตรงกันทันที (ตัวละครเป็น Client Authority — เครื่องเจ้าของต้องย้ายเองด้วย)
+            RpcRoundReset(position, rotation);
+        }
+
+        [ClientRpc]
+        private void RpcRoundReset(Vector3 position, Quaternion rotation)
+        {
+            TeleportCharacter(position, rotation);
+            if (_networkTransform != null) FixReliableDelta(position, rotation);
+
+            // Lab 05 ปิด ThirdPersonController ตอนตาย — รอบใหม่เปิดกลับบนเครื่องเจ้าของ
+            if (isLocalPlayer && _controller != null) _controller.enabled = true;
+        }
+
+        /// <summary>
+        /// ย้ายตัวละครอย่างปลอดภัย: ต้องปิด CharacterController ก่อนย้ายเสมอ
+        /// ไม่เช่นนั้น Unity จะใช้ตำแหน่งเดิมที่แคชไว้ ทำให้ตัวละครดีดกลับ
+        /// </summary>
+        private void TeleportCharacter(Vector3 position, Quaternion rotation)
+        {
+            if (_characterController != null) _characterController.enabled = false;
+
+            transform.SetPositionAndRotation(position, rotation);
+            Physics.SyncTransforms();
+
+            if (_characterController != null) _characterController.enabled = true;
+
+            // ล้าง Input ที่ค้างอยู่
+            if (_starterInputs != null)
+            {
+                _starterInputs.MoveInput(Vector2.zero);
+                _starterInputs.SprintInput(false);
+            }
+        }
+
+        /// <summary>
+        /// แก้บั๊กของ Mirror NetworkTransformReliable: หลัง Teleport ค่า baseline ของ Delta Compression ถูกรีเซ็ตเป็น (0,0,0)
+        /// ทำให้คำนวณ Delta เทียบกับจุดกำเนิดโลกแทนตำแหน่งจริง — ตั้ง baseline ให้ตรงกับจุดเกิดใหม่ทันที
+        /// </summary>
+        private void FixReliableDelta(Vector3 destination, Quaternion rotation)
+        {
+            if (_networkTransform is NetworkTransformReliable ntr)
+            {
+                Compression.ScaleToLong(destination, ntr.positionPrecision, out Vector3Long quantized);
+                LastSerializedPosField?.SetValue(ntr, quantized);
+                LastDeserializedPosField?.SetValue(ntr, quantized);
+
+                var snapshot = new TransformSnapshot(NetworkTime.localTime, 0, destination, rotation, transform.localScale);
+                LastField?.SetValue(ntr, snapshot);
+            }
         }
 
         // ---------------- Client ----------------

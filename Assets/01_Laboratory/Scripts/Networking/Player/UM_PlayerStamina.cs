@@ -67,6 +67,24 @@ namespace DG333.Networking
             _syncedStamina = Mathf.Clamp(value, 0f, _model.Max);
         }
 
+        /// <summary>Lab 07: เริ่มรอบใหม่ — Server ตั้งค่าที่ซิงก์เต็ม แล้วสั่งให้เครื่องเจ้าของรีเซ็ตค่าที่ทำนายเอง</summary>
+        [Server]
+        public void ServerResetStamina()
+        {
+            _syncedStamina = _model.Max;
+            RpcResetStamina();
+        }
+
+        [ClientRpc]
+        private void RpcResetStamina()
+        {
+            // StaminaModel ของเครื่องเจ้าของเป็นค่าที่ทำนายเอง Server ตั้งให้ไม่ได้ จึงต้องสั่งรีเซ็ตผ่าน RPC
+            _model.Reset();
+            _lastReportedValue = _model.Max;
+            _lastLocalPublished = _model.Max;
+            PublishStamina();
+        }
+
         // ---- Client ----
 
         /// <summary>แจ้ง HUD ด้วยค่าปัจจุบัน (เรียกตอน Player ปรากฏบน Client — Hook ไม่ทำงานกับค่าเริ่มต้น)</summary>

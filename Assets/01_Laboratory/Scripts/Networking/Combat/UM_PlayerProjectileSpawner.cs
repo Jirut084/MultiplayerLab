@@ -75,6 +75,13 @@ namespace DG333.Networking
                 return;
             }
 
+            // Lab 07: ยิงได้เฉพาะช่วงแข่ง (หรือช่วงรอผู้เล่นเพื่อซ้อม)
+            if (!UM_GameStateManager.CombatAllowed)
+            {
+                if (_combat != null) _combat.TargetActionRejected("Match is not running");
+                return;
+            }
+
             // Lab 04: Server ตรวจ Cooldown เอง — Client ที่แก้ค่า _cooldown ให้ต่ำลงจะถูกปฏิเสธ
             if (Time.time < _serverNextFireTime)
             {

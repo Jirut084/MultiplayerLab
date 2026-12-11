@@ -38,6 +38,13 @@ namespace DG333.Networking
             if (isLocalPlayer) CmdThirdAttack();
         }
 
+        /// <summary>Lab 07: เริ่มรอบใหม่ — ล้าง Combo/Cooldown บน Server</summary>
+        [Server]
+        public void ServerResetCombat()
+        {
+            _combat.Reset();
+        }
+
         // ---- Server ----
 
         [Command]
@@ -75,9 +82,19 @@ namespace DG333.Networking
         [Server]
         private bool CanAct()
         {
-            if (_health == null || !_health.IsDead) return true;
-            TargetActionRejected("You are dead");
-            return false;
+            if (_health != null && _health.IsDead)
+            {
+                TargetActionRejected("You are dead");
+                return false;
+            }
+
+            // Lab 07: โจมตีได้เฉพาะช่วงแข่ง (หรือช่วงรอผู้เล่นเพื่อซ้อม) — ช่วง Countdown/RoundOver ถูกปฏิเสธ
+            if (!UM_GameStateManager.CombatAllowed)
+            {
+                TargetActionRejected("Match is not running");
+                return false;
+            }
+            return true;
         }
 
         // ---- RPC: Server -> Client ----

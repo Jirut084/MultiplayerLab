@@ -10,7 +10,7 @@ namespace DG333.Networking
     /// - HP เป็น "สถานะ" ที่ค้างอยู่: เก็บใน [SyncVar] ทุกเครื่องรวมผู้เล่นที่เข้าทีหลังจึงเห็นค่าปัจจุบัน
     /// - Server เท่านั้นที่ลด HP (UM_HitReceiver ส่งดาเมจมาให้) · การตาย (IsDead) คำนวณจาก HP จึงเป็นสถานะเช่นกัน
     /// - เหตุการณ์ "ตาย" (Defeat VFX) ยังส่งด้วย [ClientRpc] เพราะเกิดครั้งเดียว
-    /// - ไม่มีคืนชีพใน Lab นี้ (การรีเซ็ตรอบเป็นของ Lab 07)
+    /// - Lab 07: Server รีเซ็ต HP ตอนเริ่มรอบใหม่ (ServerResetHealth) และฟื้นเลือดจากไอเทมในโลก (ServerHeal)
     /// </summary>
     [RequireComponent(typeof(NetworkIdentity))]
     public class UM_Health : NetworkBehaviour
@@ -51,6 +51,21 @@ namespace DG333.Networking
                 // เหตุการณ์ตาย: เกิดครั้งเดียว จึงใช้ RPC (ส่วนสถานะ "ตายอยู่" มาจาก _currentHealth แล้ว)
                 RpcOnDefeated(attackerIndex);
             }
+        }
+
+        /// <summary>Lab 07: เริ่มรอบใหม่ — คืน HP เต็ม (ผู้ที่ตายแล้วกลับมามีชีวิต เพราะ IsDead คำนวณจาก HP)</summary>
+        [Server]
+        public void ServerResetHealth()
+        {
+            _currentHealth = _maxHealth;
+        }
+
+        /// <summary>Lab 07: ฟื้นเลือด (เช่น จากไอเทมในโลก) — ไม่ฟื้นผู้ที่ตายแล้วและไม่เกิน MaxHealth</summary>
+        [Server]
+        public void ServerHeal(int amount)
+        {
+            if (IsDead || amount <= 0) return;
+            _currentHealth = Mathf.Min(_maxHealth, _currentHealth + amount);
         }
 
         /// <summary>แจ้ง HUD ด้วยค่าปัจจุบัน (เรียกตอน Player ปรากฏบน Client — Hook ไม่ทำงานกับค่าเริ่มต้น)</summary>
