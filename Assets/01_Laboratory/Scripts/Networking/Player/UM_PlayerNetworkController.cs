@@ -34,6 +34,9 @@ namespace DG333.Networking
         [SyncVar]
         private int _playerIndex = -1;
 
+        [SyncVar]
+        private string _displayName = "";            // Lab 10: ชื่อจากห้อง
+
         private ThirdPersonController _controller;
         private StarterAssetsInputs _starterInputs;
         private PlayerInput _playerInput;
@@ -56,6 +59,7 @@ namespace DG333.Networking
             typeof(NetworkTransformReliable).GetField("last", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
 
         public int PlayerIndex => _playerIndex;
+        public string DisplayName => string.IsNullOrEmpty(_displayName) ? $"P{_playerIndex + 1}" : _displayName;   // Lab 10
 
         private void Awake()
         {
@@ -142,6 +146,13 @@ namespace DG333.Networking
         public void ServerAssignIndex(int index)
         {
             _playerIndex = index;
+        }
+
+        /// <summary>Lab 10: ชื่อที่ผู้เล่นตั้งในห้อง (เรียกจาก CustomRoomManager ตอนแปลง Room Player เป็น Game Player)</summary>
+        [Server]
+        public void ServerSetDisplayName(string displayName)
+        {
+            _displayName = displayName;
         }
 
         /// <summary>Lab 07: เริ่มรอบใหม่ — คืน HP/Stamina/Combat แล้ววาร์ปกลับจุดเกิด (เรียกจาก UM_GameStateManager)</summary>

@@ -6,6 +6,9 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/01_Laboratory/Scenes/04-UM-Lobby.unity
+    guid: 98ad390a95af21145af9b12f61268771
+  - enabled: 1
     path: Assets/01_Laboratory/Scenes/01-UM-Arena-Local.unity
     guid: 4e1eb17a6310a45429d88700f07b69f4
   - enabled: 1

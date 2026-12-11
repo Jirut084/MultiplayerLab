@@ -14,13 +14,13 @@ namespace DG333.Tools
     [CustomEditor(typeof(ProjectRequirements))]
     public class ProjectRequirementsEditor : UnityEditor.Editor
     {
-        // เมนูของ UM_SetupLab09.cs (ไฟล์นี้ไม่อยู่ใน starter — ปุ่มจะปิดเมื่อไม่พบ)
-        private const string SetupLabTypeName = "DG333.EditorTools.UM_SetupLab09, Assembly-CSharp-Editor";
+        // เมนูของ UM_SetupLab10.cs (ไฟล์นี้ไม่อยู่ใน starter — ปุ่มจะปิดเมื่อไม่พบ)
+        private const string SetupLabTypeName = "DG333.EditorTools.UM_SetupLab10, Assembly-CSharp-Editor";
         private static readonly (string label, string menu)[] LabSetupMenus =
         {
-            ("M1 - Server Validator on GameManager", "DG333/Lab 09/M1 - Server Validator on GameManager"),
-            ("M2 - Action Validation (ตรวจสคริปต์)", "DG333/Lab 09/M2 - Action Validation (Check Scripts)"),
-            ("M3 - Base Defense Scene", "DG333/Lab 09/M3 - Base Defense Scene"),
+            ("M1 - Room Manager in Lobby", "DG333/Lab 10/M1 - Room Manager in Lobby"),
+            ("M2 - Start Match (ตรวจสคริปต์)", "DG333/Lab 10/M2 - Start Match (Check Scripts)"),
+            ("M3 - Return to Lobby (ตรวจสคริปต์)", "DG333/Lab 10/M3 - Return to Lobby (Check Scripts)"),
         };
         private const string LocalScenePath = "Assets/01_Laboratory/Scenes/01-UM-Arena-Local.unity";
         private const string ArenaScenePath = "Assets/01_Laboratory/Scenes/02-UM-Arena-Online.unity";
@@ -224,7 +224,7 @@ namespace DG333.Tools
             }
 
             GUILayout.Space(6f);
-            EditorGUILayout.LabelField("ตัวช่วยประกอบฉาก Lab 09 (กดหลังเขียนสคริปต์ของ Module นั้นเสร็จ):", EditorStyles.boldLabel);
+            EditorGUILayout.LabelField("ตัวช่วยประกอบฉาก Lab 10 (กดหลังเขียนสคริปต์ของ Module นั้นเสร็จ):", EditorStyles.boldLabel);
             bool hasSetupTools = System.Type.GetType(SetupLabTypeName) != null;
             if (!hasSetupTools)
             {

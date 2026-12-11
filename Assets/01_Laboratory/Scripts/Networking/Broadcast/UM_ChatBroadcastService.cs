@@ -101,12 +101,14 @@ namespace DG333.Networking
         {
             // Server กำหนดตัวตนผู้ส่งเอง ไม่เชื่อค่าจาก Client
             int index = -1;
+            string senderName = "Server";
             if (sender != null && sender.identity != null && sender.identity.TryGetComponent(out UM_PlayerNetworkController pc))
             {
                 index = pc.PlayerIndex;
+                senderName = pc.DisplayName;   // Lab 10: ชื่อจากห้อง (ค่าเริ่มต้น "P1", "P2")
             }
             msg.SenderId = index;
-            msg.SenderName = index >= 0 ? $"P{index + 1}" : "Server";
+            msg.SenderName = senderName;
 
             // Lab 06 M3: ตรวจซ้ำบน Server — Client ที่แก้โค้ดข้ามการตรวจฝั่งตัวเองได้
             if (!ServerAcceptMessage(ref msg, sender)) return;

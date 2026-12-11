@@ -28,12 +28,12 @@ namespace DG333.Tools.Tutorial
     }
 
     /// <summary>
-    /// ตัวตรวจความคืบหน้าของ Lab 09 — ไม่อ้างอิง Mirror หรือสคริปต์ Networking ตรง ๆ
+    /// ตัวตรวจความคืบหน้าของ Lab 10 — ไม่อ้างอิง Mirror หรือสคริปต์ Networking ตรง ๆ
     /// (ใช้ Reflection และชื่อ Component) เพื่อให้ Editor compile ได้ตั้งแต่ starter ยังไม่มีคลาสเหล่านั้น
     /// </summary>
-    internal static class Lab09Checks
+    internal static class Lab10Checks
     {
-        public const string ArenaScenePath = "Assets/01_Laboratory/Scenes/03-UM-BaseDefense.unity";
+        public const string ArenaScenePath = "Assets/01_Laboratory/Scenes/02-UM-Arena-Online.unity";
         public const string NetworkingDir = "Assets/01_Laboratory/Scripts/Networking";
         public const string ScriptsDir = "Assets/01_Laboratory/Scripts";
         public const string PlayerPrefabPath = "Assets/01_Laboratory/Prefabs/Characters/UM_Player.prefab";
@@ -167,7 +167,7 @@ namespace DG333.Tools.Tutorial
         public static CheckResult? RequireArena()
         {
             if (!File.Exists(ArenaScenePath)) return CheckResult.Fail("ไม่พบฉาก 02-UM-Arena-Online");
-            if (!ArenaOpen) return CheckResult.Unknown("เปิดฉาก 03-UM-BaseDefense ก่อน (กดปุ่มด้านล่าง)");
+            if (!ArenaOpen) return CheckResult.Unknown("เปิดฉาก 02-UM-Arena-Online ก่อน (กดปุ่มด้านล่าง)");
             return null;
         }
 
@@ -207,71 +207,77 @@ namespace DG333.Tools.Tutorial
                 : CheckResult.Unknown("ฉากนี้ยังไม่ได้เปิดอยู่ (ขั้นตอนต่อไปที่ตรวจในฉากต้องเปิดไว้)");
         }
 
-        public const string BasePrefabPath = "Assets/01_Laboratory/Prefabs/World/BaseObjective.prefab";
-        public const string BaseDefenseScenePath = "Assets/01_Laboratory/Scenes/03-UM-BaseDefense.unity";
+        public const string LobbyScenePath = "Assets/01_Laboratory/Scenes/04-UM-Lobby.unity";
+        public const string RoomPlayerPrefabPath = "Assets/01_Laboratory/Prefabs/Lobby/UM_RoomPlayer.prefab";
 
-        /// <summary>ระบบของ Lab 08 ครบ (Network AI)</summary>
-        public static CheckResult Lab08BaseReady()
+        /// <summary>GUID ของไฟล์สคริปต์ (ใช้ตรวจฉากที่ไม่ได้เปิดอยู่จากไฟล์ YAML)</summary>
+        public static string ScriptGuid(string className)
         {
-            var types = TypesExist("UM_AINetworkHandler", "UM_NetworkAIAgent", "UM_AIWaveSpawner", "UM_BaseObjective");
-            if (types.Status != CheckStatus.Pass) return CheckResult.Fail(types.Detail + " — ทำ Lab 08 ให้เสร็จก่อน หรือใช้โปรเจกต์ starter ของ Lab 09");
+            foreach (var guid in AssetDatabase.FindAssets(className + " t:MonoScript"))
+            {
+                if (System.IO.Path.GetFileNameWithoutExtension(AssetDatabase.GUIDToAssetPath(guid)) == className) return guid;
+            }
+            return null;
+        }
+
+        private static string ReadLobbyScene()
+        {
+            string full = System.IO.Path.Combine(System.IO.Directory.GetCurrentDirectory(), LobbyScenePath);
+            return System.IO.File.Exists(full) ? System.IO.File.ReadAllText(full) : null;
+        }
+
+        /// <summary>ระบบของ Lab 09 ครบ (Validator + Co-op)</summary>
+        public static CheckResult Lab09BaseReady()
+        {
+            var types = TypesExist("UM_ServerValidator", "UM_BaseObjective");
+            if (types.Status != CheckStatus.Pass) return CheckResult.Fail(types.Detail + " — ทำ Lab 09 ให้เสร็จก่อน หรือใช้โปรเจกต์ starter ของ Lab 10");
             return CheckResult.Pass();
         }
 
-        /// <summary>scaffold จาก starter: ปุ่มโกงจำลองบน UM_Player · บรรทัดเวฟ/ฐานบน HUD · Prefab ฐาน</summary>
-        public static CheckResult Lab09ScaffoldReady()
+        /// <summary>scaffold จาก starter: ฉาก 04-UM-Lobby (LobbyView + Host/Join) เป็นฉากแรกใน Build Settings · Prefab UM_RoomPlayer</summary>
+        public static CheckResult LobbyScaffoldReady()
         {
-            var player = AssetDatabase.LoadAssetAtPath<GameObject>(PlayerPrefabPath);
-            if (player == null || GetByTypeName(player, "DevCheatInput") == null)
-                return CheckResult.Fail("UM_Player ยังไม่มี DevCheatInput — Import starter package ของ Lab 09 ใหม่");
-            if (AssetDatabase.LoadAssetAtPath<GameObject>(BasePrefabPath) == null)
-                return CheckResult.Fail("ไม่พบ Prefabs/World/BaseObjective.prefab — Import starter package ของ Lab 09 ใหม่");
-
-            var gate = RequireArena();
-            if (gate.HasValue) return gate.Value;
-            var hud = GetByTypeName(FindInScene("HUD_Canvas"), "GameHUD");
-            return hud != null && IsReferenceAssigned(hud, "_textObjective") == true
-                ? CheckResult.Pass()
-                : CheckResult.Fail("GameHUD ยังไม่มี Text_Objective — Import starter package ของ Lab 09 ใหม่");
+            string yaml = ReadLobbyScene();
+            if (yaml == null) return CheckResult.Fail("ไม่พบฉาก Scenes/04-UM-Lobby — Import starter package ของ Lab 10 ใหม่");
+            string view = ScriptGuid("LobbyView");
+            if (view == null || !yaml.Contains(view)) return CheckResult.Fail("ฉาก 04-UM-Lobby ยังไม่มี LobbyView — Import starter package ของ Lab 10 ใหม่");
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(RoomPlayerPrefabPath) == null) return CheckResult.Fail("ไม่พบ Prefabs/Lobby/UM_RoomPlayer.prefab");
+            var scenes = EditorBuildSettings.scenes;
+            if (scenes.Length == 0 || scenes[0].path != LobbyScenePath || !scenes[0].enabled)
+                return CheckResult.Fail("Build Settings: 04-UM-Lobby ต้องเป็นฉากแรก (index 0)");
+            return CheckResult.Pass();
         }
 
-        /// <summary>GameManager มี UM_ServerValidator</summary>
-        public static CheckResult ValidatorOnGameManager()
+        /// <summary>Prefab UM_RoomPlayer มี NetworkIdentity + UM_RoomPlayer และปิด Show Room GUI</summary>
+        public static CheckResult RoomPlayerPrefabReady()
         {
-            var gate = RequireArena();
-            if (gate.HasValue) return gate.Value;
-            var gm = FindInScene(GameManagerName);
-            if (gm == null) return CheckResult.Fail("ไม่พบวัตถุ GameManager ในฉาก");
-            string missing = MissingComponents(gm, "UM_ServerValidator");
-            return missing.Length == 0 ? CheckResult.Pass() : CheckResult.Fail("GameManager ยังขาด Component: " + missing);
-        }
-
-        /// <summary>Prefab ฐานมี NetworkIdentity + UM_BaseObjective</summary>
-        public static CheckResult BasePrefabNetworked()
-        {
-            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(BasePrefabPath);
-            if (prefab == null) return CheckResult.Fail("ไม่พบ Prefabs/World/BaseObjective.prefab");
-            string missing = MissingComponents(prefab, "NetworkIdentity", "UM_BaseObjective");
-            return missing.Length == 0 ? CheckResult.Pass() : CheckResult.Fail("BaseObjective ยังขาด Component: " + missing);
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(RoomPlayerPrefabPath);
+            if (prefab == null) return CheckResult.Fail("ไม่พบ Prefabs/Lobby/UM_RoomPlayer.prefab");
+            string missing = MissingComponents(prefab, "NetworkIdentity", "UM_RoomPlayer");
+            if (missing.Length > 0) return CheckResult.Fail("UM_RoomPlayer.prefab ยังขาด Component: " + missing);
+            using var so = new SerializedObject(GetByTypeName(prefab, "UM_RoomPlayer"));
+            var gui = so.FindProperty("showRoomGUI");
+            return gui != null && gui.boolValue ? CheckResult.Fail("UM_RoomPlayer: ปิด Show Room GUI (ใช้ LobbyView แทน)") : CheckResult.Pass();
         }
 
         /// <summary>
-        /// ฉาก 03-UM-BaseDefense: มีอยู่ อยู่ใน Build Settings · Coop Mode เปิด · Max Waves = 3 · วางฐานแล้ว
-        /// ตรวจจากไฟล์ฉากโดยตรง (ไม่เปิดฉาก เพื่อไม่รบกวนฉากที่ผู้เรียนกำลังทำงาน)
+        /// ฉาก Lobby: NetworkManager เป็น CustomRoomManager ที่ตั้งค่าครบ (ตรวจจากไฟล์ฉาก ไม่ต้องเปิดฉาก)
+        /// Room Scene = Lobby · Gameplay Scene = Arena · Coop Scene = Base Defense · Room Player / Player Prefab · Min Players 2 · ปิด Show Room GUI
         /// </summary>
-        public static CheckResult BaseDefenseSceneReady()
+        public static CheckResult RoomManagerConfigured()
         {
-            string full = System.IO.Path.Combine(System.IO.Directory.GetCurrentDirectory(), BaseDefenseScenePath);
-            if (!System.IO.File.Exists(full)) return CheckResult.Fail("ยังไม่มีฉาก Scenes/03-UM-BaseDefense");
-            bool inBuild = false;
-            foreach (var sc in EditorBuildSettings.scenes) if (sc.path == BaseDefenseScenePath && sc.enabled) inBuild = true;
-            if (!inBuild) return CheckResult.Fail("03-UM-BaseDefense ยังไม่อยู่ใน Build Settings (Scenes In Build)");
-
-            string yaml = System.IO.File.ReadAllText(full);
-            if (!yaml.Contains("_coopMode: 1")) return CheckResult.Fail("03-UM-BaseDefense: UM_GameStateManager ยังไม่เปิด Coop Mode");
-            if (!yaml.Contains("_maxWaves: 3")) return CheckResult.Fail("03-UM-BaseDefense: UM_AIWaveSpawner ต้องตั้ง Max Waves = 3");
-            string baseGuid = AssetDatabase.AssetPathToGUID(BasePrefabPath);
-            if (string.IsNullOrEmpty(baseGuid) || !yaml.Contains(baseGuid)) return CheckResult.Fail("03-UM-BaseDefense: ยังไม่ได้วาง Prefab BaseObjective ในฉาก");
+            string yaml = ReadLobbyScene();
+            if (yaml == null) return CheckResult.Fail("ไม่พบฉาก Scenes/04-UM-Lobby");
+            string guid = ScriptGuid("CustomRoomManager");
+            if (guid == null || !yaml.Contains(guid)) return CheckResult.Fail("ฉาก Lobby: NetworkManager ยังไม่มี CustomRoomManager (Lab Sheet 1.4)");
+            if (!yaml.Contains("RoomScene: " + LobbyScenePath)) return CheckResult.Fail("CustomRoomManager: Room Scene ต้องเป็น 04-UM-Lobby");
+            if (!yaml.Contains("GameplayScene: Assets/01_Laboratory/Scenes/02-UM-Arena-Online.unity")) return CheckResult.Fail("CustomRoomManager: Gameplay Scene ต้องเป็น 02-UM-Arena-Online");
+            if (!yaml.Contains("_coopScene: Assets/01_Laboratory/Scenes/03-UM-BaseDefense.unity")) return CheckResult.Fail("CustomRoomManager: Coop Scene ต้องเป็น 03-UM-BaseDefense");
+            string roomPlayer = AssetDatabase.AssetPathToGUID(RoomPlayerPrefabPath);
+            if (!yaml.Contains("roomPlayerPrefab: {fileID: ") || !yaml.Contains(roomPlayer)) return CheckResult.Fail("CustomRoomManager: ช่อง Room Player Prefab ยังว่าง");
+            if (!yaml.Contains(AssetDatabase.AssetPathToGUID(PlayerPrefabPath))) return CheckResult.Fail("CustomRoomManager: ช่อง Player Prefab ต้องเป็น UM_Player");
+            if (!yaml.Contains("minPlayers: 2")) return CheckResult.Fail("CustomRoomManager: Min Players ต้องเป็น 2");
+            if (!yaml.Contains(AssetDatabase.AssetPathToGUID(BulletPrefabPath))) return CheckResult.Fail("CustomRoomManager: Registered Spawnable Prefabs ยังไม่มี UM_Bullet / ไอเทม / บอท");
             return CheckResult.Pass();
         }
     }

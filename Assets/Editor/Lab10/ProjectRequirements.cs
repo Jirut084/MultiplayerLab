@@ -11,10 +11,10 @@ namespace DG333.Tools
     [CreateAssetMenu(fileName = "Project-Readme", menuName = "DG333/Project Requirements")]
     public class ProjectRequirements : ScriptableObject
     {
-        [SerializeField] private string _title = "Lab 09 — UMHostAuth";
+        [SerializeField] private string _title = "Lab 10 — UMLobby";
         [SerializeField, TextArea(2, 6)] private string _description =
-            "Server Authority & Host Security: ตรวจและดึงตำแหน่งที่โกงกลับ, ตรวจการกระทำ และโหมด Co-op Base Defense ที่ Server ตัดสินกติกาทีม\n" +
-            "ต่อยอดจากโปรเจกต์ Lab 08 ที่ทำเสร็จแล้ว — ตรวจสถานะด้านล่างให้เป็น ✔ ทั้งหมด แล้วเปิด DG333 > Lab 09 Tutorial";
+            "Lobby, Room & Scene Management: ห้องพักคอยด้วย NetworkRoomManager, Ready / เลือกโหมด, ServerChangeScene และวนกลับห้องหลังจบแมตช์\n" +
+            "ต่อยอดจากโปรเจกต์ Lab 09 ที่ทำเสร็จแล้ว — ตรวจสถานะด้านล่างให้เป็น ✔ ทั้งหมด แล้วเปิด DG333 > Lab 10 Tutorial";
         [SerializeField] private string _expectedUnityVersion = "6000.6.10f1";
         [SerializeField] private PackageRequirement[] _packages =
         {
@@ -36,9 +36,9 @@ namespace DG333.Tools
         };
         [SerializeField, TextArea(1, 3)] private string[] _steps =
         {
-            "เปิดโปรเจกต์ Lab 08 ที่ทำเสร็จแล้ว (หรือโปรเจกต์ starter ของ Lab 09) ด้วย Unity ตามเวอร์ชันที่กำหนด แล้วรอ Compile จนเสร็จ",
-            "ถ้าเริ่มจากโปรเจกต์ Lab 08 ของตัวเอง: Import DG333_Lab09_Starter.unitypackage (ได้ปุ่มโกงจำลอง, UI Co-op, Prefab ฐาน และหน้าต่าง DG333 > Lab 09 Tutorial)",
-            "เปิดฉาก 03-UM-BaseDefense แล้วทำตามขั้นใน DG333 > Lab 09 Tutorial (M1 → M2 → M3)",
+            "เปิดโปรเจกต์ Lab 09 ที่ทำเสร็จแล้ว (หรือโปรเจกต์ starter ของ Lab 10) ด้วย Unity ตามเวอร์ชันที่กำหนด แล้วรอ Compile จนเสร็จ",
+            "ถ้าเริ่มจากโปรเจกต์ Lab 09 ของตัวเอง: Import DG333_Lab10_Starter.unitypackage (ได้ฉาก 04-UM-Lobby, LobbyView และหน้าต่าง DG333 > Lab 10 Tutorial)",
+            "เปิดฉาก 04-UM-Lobby แล้วทำตามขั้นใน DG333 > Lab 10 Tutorial (M1 → M2 → M3)",
             "ทดสอบหลายผู้เล่น: Window > Multiplayer > Multiplayer Play Mode เพิ่ม Virtual Player → Host ที่หน้าต่างหลัก, Join ที่ Virtual Player",
         };
 
