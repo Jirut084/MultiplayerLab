@@ -17,6 +17,7 @@ namespace DG333.Networking
     ///  2) Aggro: สะสม Threat ต่อผู้เล่นที่ทำดาเมจ แล้วบังคับเป้าหมายผ่าน AITargetSelector
     ///  3) โจมตีแบบสองจังหวะ: Windup (Telegraph วงเตือนบนพื้น) → Hit — ผู้เล่นหลบออกจากวงได้
     ///  4) หยุดสมองระหว่างโจมตี/นอกช่วง InMatch และเดินเข้าหาผู้เล่นใกล้สุดเมื่ออยู่นอกรัศมีตรวจจับ
+    ///  5) Lab 09 Co-op: ไม่มีผู้เล่นให้ไล่ในรัศมี → เดินไปตีฐาน (UM_BaseObjective)
     ///
     /// สมองไม่ถูกแก้ไขเลย — Combat Layer แค่เปิด/ปิดสมองและสั่ง Stop ผ่าน UM_AINetworkHandler / AIActionController
     /// </summary>
@@ -147,7 +148,7 @@ namespace DG333.Networking
                 bool takeover = Time.time < _takeoverUntil;
 
                 Transform playerTarget = _selector != null ? _selector.GetCurrentTarget() : null;
-                Transform objective = GetObjectiveTransform();
+                Transform objective = GetObjectiveTransform();   // Lab 09
 
                 if (playerTarget != null && !takeover)
                 {
@@ -159,7 +160,7 @@ namespace DG333.Networking
                 }
                 else if (objective != null && !takeover)
                 {
-                    // ไม่มีผู้เล่นให้ไล่ → Combat Layer คุมการเดินไปฐานเอง
+                    // Lab 09: ไม่มีผู้เล่นในรัศมี → Combat Layer คุมการเดินไปตีฐานเอง
                     SetBrains(false);
                     _actions.SetRunMode(false);
                     _actions.MoveTo(objective.position);
@@ -250,10 +251,8 @@ namespace DG333.Networking
                 var target = _overlap[i].GetComponentInParent<IDamageable>();
                 if (target == null || ReferenceEquals(target, this) || target.IsDead) continue;
 
-                // เป้าหมายที่โจมตีได้: ผู้เล่น (0..3) และฐาน (-2) — ไม่ตีบอทด้วยกันเอง (-1)
-                bool isPlayer = target.PlayerIndex >= 0;
-                bool isObjective = target.PlayerIndex == GameConstants.ObjectivePlayerIndex;
-                if (!isPlayer && !isObjective) continue;
+                // โจมตีได้เฉพาะผู้เล่น (0..3) และฐาน (-2, Lab 09) — ไม่ตีบอทด้วยกันเอง (-1)
+                if (target.PlayerIndex < 0 && target.PlayerIndex != GameConstants.ObjectivePlayerIndex) continue;
                 if (!_hitSet.Add(target)) continue;
 
                 Vector3 hitPoint = _overlap[i].bounds.ClosestPoint(transform.position + Vector3.up);

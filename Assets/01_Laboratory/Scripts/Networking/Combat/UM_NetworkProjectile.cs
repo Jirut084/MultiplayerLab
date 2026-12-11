@@ -92,6 +92,10 @@ namespace DG333.Networking
 
             // Lab 04: ชนสิ่งที่รับการโจมตีได้ -> Server ส่งดาเมจ แล้วยืนยันกับผู้ยิงคนเดียว
             var target = other.GetComponentInParent<IDamageable>();
+
+            // Lab 09: เป้าที่กติกาไม่อนุญาต (เพื่อนร่วมทีมใน Co-op / ฐาน) — กระสุนทะลุผ่าน
+            if (target != null && !UM_GameStateManager.CanDamage(_ownerPlayerIndex, target.PlayerIndex)) return;
+
             if (target != null)
             {
                 target.ApplyDamage(new DamageData(_ownerPlayerIndex, _damage, transform.position, -_direction, DamageType.Magic));

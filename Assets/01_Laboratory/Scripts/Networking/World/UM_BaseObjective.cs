@@ -6,9 +6,9 @@ using DG333.Events;
 namespace DG333.Networking
 {
     /// <summary>
-    /// ฐานที่ต้องป้องกัน (Base Defense / Co-op) — Server Authority ทั้งหมด
-    /// - รับความเสียหายจากบอทเท่านั้น: Collider อยู่บน Child (Hitbox) จึงไม่ถูก MeleeCombat ของผู้เล่นค้นเจอ
-    ///   (MeleeCombat ค้น IDamageable จาก GameObject ของ Collider ที่ชน) ส่วนบอทค้นผ่าน GetComponentInParent
+    /// ฐานที่ต้องป้องกัน (Lab 09 Co-op Base Defense) — Server Authority ทั้งหมด
+    /// - IDamageable ที่ PlayerIndex = -2 (GameConstants.ObjectivePlayerIndex): รับดาเมจจากบอทเท่านั้น
+    /// - HP เป็น [SyncVar] (ผู้เข้าทีหลังเห็นค่าปัจจุบัน) และแจ้ง HUD ผ่าน GameEvents.OnObjectiveHealthChanged
     /// - ฐานพัง = ทีมแพ้ (ตัดสินโดย UM_GameStateManager ผ่าน ICoopMatchHost)
     /// </summary>
     [RequireComponent(typeof(NetworkIdentity))]
@@ -20,9 +20,6 @@ namespace DG333.Networking
 
         [SyncVar(hook = nameof(OnHealthChanged))]
         private int _currentHealth = 300;
-
-        /// <summary>แจ้งเตือนเมื่อเลือดของฐานเปลี่ยน (currentHealth, maxHealth) ทั้งบน Host และ Client</summary>
-        public event System.Action<int, int> OnHealthUpdated;
 
         public int PlayerIndex => GameConstants.ObjectivePlayerIndex;
         public int CurrentHealth => _currentHealth;
@@ -48,8 +45,8 @@ namespace DG333.Networking
         public override void OnStartClient()
         {
             base.OnStartClient();
+            // Hook ไม่ทำงานกับค่าเริ่มต้นตอน Spawn (Lab 05) — แจ้ง HUD เองหนึ่งครั้ง
             GameEvents.OnObjectiveHealthChanged?.Invoke(_currentHealth, _maxHealth);
-            OnHealthUpdated?.Invoke(_currentHealth, _maxHealth);
         }
 
         [Server]
@@ -57,19 +54,18 @@ namespace DG333.Networking
         {
             if (IsDead) return;
 
-            // ป้องกันความเสียหายจากผู้เล่น: ฐานรับความเสียหายจาก AI/บอท เท่านั้น (data.AttackerId < 0)
+            // ฐานรับดาเมจจากบอทเท่านั้น (AttackerId < 0) — กันไว้อีกชั้นนอกจาก UM_GameStateManager.CanDamage
             if (data.AttackerId >= 0) return;
 
             _currentHealth = Mathf.Max(0, _currentHealth - data.Amount);
             RpcOnDamaged(data.Amount, data.HitPoint);
-            OnHealthUpdated?.Invoke(_currentHealth, _maxHealth);
         }
 
+        /// <summary>เริ่มแมตช์ใหม่ — คืน HP เต็ม (เรียกจาก UM_GameStateManager.ResetPlayersForRound)</summary>
         [Server]
         public void ServerResetObjective()
         {
             _currentHealth = _maxHealth;
-            OnHealthUpdated?.Invoke(_currentHealth, _maxHealth);
         }
 
         [ClientRpc]
@@ -81,7 +77,6 @@ namespace DG333.Networking
         private void OnHealthChanged(int oldValue, int newValue)
         {
             GameEvents.OnObjectiveHealthChanged?.Invoke(newValue, _maxHealth);
-            OnHealthUpdated?.Invoke(newValue, _maxHealth);
         }
     }
 }

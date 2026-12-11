@@ -8,7 +8,8 @@ namespace DG333.Presentation
 {
     /// <summary>
     /// แบนเนอร์ผลรอบ/ผลแมตช์ — พอร์ตจาก MatchResultView ของ lab_01 และเป็น View ล้วน ไม่รู้จัก Mirror
-    /// สิทธิ์และการสั่ง Restart ตัดสินโดย IMatchCommands (Mirror: เฉพาะ Host) · ปุ่ม Return to Lobby เพิ่มใน Lab 10
+    /// สิทธิ์และการสั่ง Restart ตัดสินโดย IMatchCommands (Mirror: เฉพาะ Host)
+    /// Lab 10: ปุ่ม Return to Lobby ผ่าน INetworkSceneManager (แสดงเมื่อเข้าเกมจากห้องและเป็น Host)
     /// </summary>
     public class MatchResultView : MonoBehaviour
     {
@@ -21,6 +22,7 @@ namespace DG333.Presentation
         [SerializeField] private Text _winnerTitleText;
         [SerializeField] private Text _subtitleText;
         [SerializeField] private Button _restartButton;
+        [SerializeField] private Button _returnToLobbyButton;   // Lab 10
 
         private IMatchCommands _commands;
         private string _coopTitle;   // Lab 09: ผล Co-op มาถึงช่วง RoundOver ก่อน MatchSummary
@@ -29,6 +31,7 @@ namespace DG333.Presentation
         {
             if (_resultPanel != null) _resultPanel.SetActive(false);
             if (_restartButton != null) _restartButton.onClick.AddListener(OnRestartClicked);
+            if (_returnToLobbyButton != null) _returnToLobbyButton.onClick.AddListener(OnReturnToLobbyClicked);
         }
 
         private void Start()
@@ -97,6 +100,17 @@ namespace DG333.Presentation
             if (_winnerTitleText != null) _winnerTitleText.text = title;
             if (_subtitleText != null) _subtitleText.text = subtitle;
             if (_restartButton != null) _restartButton.gameObject.SetActive(showRestart);
+            if (_returnToLobbyButton != null)
+            {
+                var scenes = SceneInterface.Resolve<INetworkSceneManager>(null);
+                _returnToLobbyButton.gameObject.SetActive(showRestart && scenes != null && scenes.CanReturnToLobby);
+            }
+        }
+
+        private void OnReturnToLobbyClicked()
+        {
+            var scenes = SceneInterface.Resolve<INetworkSceneManager>(null);
+            if (scenes != null && scenes.CanReturnToLobby) scenes.ReturnToLobby();
         }
 
         private void OnRestartClicked()

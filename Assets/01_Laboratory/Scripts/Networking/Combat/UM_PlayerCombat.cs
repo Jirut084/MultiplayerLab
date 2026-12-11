@@ -24,6 +24,9 @@ namespace DG333.Networking
         {
             _player = GetComponent<UM_PlayerNetworkController>();
             _health = GetComponent<UM_Health>(); // Lab 05
+
+            // Lab 09: กติกาว่าใครตีใครได้เป็นของ Server (Co-op: ผู้เล่นตีกันเองไม่ได้)
+            _combat.CanDamageFilter = UM_GameStateManager.CanDamage;
         }
 
         // ---- เรียกจาก Owner (UM_PlayerNetworkController.ProcessInput) ----
@@ -92,6 +95,14 @@ namespace DG333.Networking
             if (!UM_GameStateManager.CombatAllowed)
             {
                 TargetActionRejected("Match is not running");
+                return false;
+            }
+
+            // Lab 09: เพิ่งถูกจับได้ว่าโกงตำแหน่ง → พักการโจมตีชั่วคราว
+            var validator = UM_ServerValidator.Instance;
+            if (validator != null && validator.IsActionLocked(connectionToClient.connectionId))
+            {
+                TargetActionRejected("Action locked: movement violation");
                 return false;
             }
             return true;

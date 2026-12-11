@@ -10,7 +10,7 @@ namespace DG333.Networking
     /// ศูนย์กลางการบริหารจัดการเครือข่าย Mirror ประจำตัวเกมต้นแบบ (UM Prototype)
     /// รับผิดชอบการเริ่ม Host/Client/Server, การจัดการ Spawning เอนทิตี, และเปลี่ยน Scene
     /// </summary>
-    public class UM_NetworkManager : NetworkManager
+    public class UM_NetworkManager : NetworkManager, IConnectionEvents
     {
         public static UM_NetworkManager Instance => singleton as UM_NetworkManager;
 

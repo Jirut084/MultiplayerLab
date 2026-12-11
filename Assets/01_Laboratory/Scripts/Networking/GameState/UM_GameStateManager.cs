@@ -13,7 +13,7 @@ namespace DG333.Networking
     /// และเป็น Host ให้ MatchFlow อ่าน/สั่งผู้เล่นบน Server
     /// </summary>
     [RequireComponent(typeof(NetworkIdentity))]
-    public class UM_GameStateManager : NetworkBehaviour, IMatchStateSource, IMatchCommands, IMatchFlowHost
+    public class UM_GameStateManager : NetworkBehaviour, IMatchStateSource, IMatchCommands, IMatchFlowHost, ICoopMatchHost
     {
         public static UM_GameStateManager Instance { get; private set; }
 
@@ -24,6 +24,8 @@ namespace DG333.Networking
         [SerializeField] private float _matchSummaryDelay = GameConstants.MatchSummaryDelay;
         [Tooltip("จำนวนผู้เล่นขั้นต่ำก่อนเริ่มแมตช์ (ตั้ง 1 เพื่อทดสอบคนเดียว — รอบจะไม่จบเอง)")]
         [SerializeField] private int _minPlayersToStart = GameConstants.MinPlayersToStart;
+        [Tooltip("Lab 09: โหมด Co-op Base Defense — ผู้เล่นทุกคนเป็นทีมเดียว ชนะเมื่อรอดครบเวฟ แพ้เมื่อฐานพังหรือตายหมด")]
+        [SerializeField] private bool _coopMode = false;
 
         [Header("Synchronized State")]
         [SyncVar(hook = nameof(HandleMatchStateChanged))]
@@ -40,10 +42,23 @@ namespace DG333.Networking
         public MatchState CurrentMatchState => _currentMatchState;
         public float TimeRemaining => _timeRemaining;
         public int RoundsToWin => _roundsToWin;
+        public bool CoopMode => _coopMode;
 
         /// <summary>โจมตี/ยิงได้เฉพาะช่วงแข่ง หรือช่วงรอผู้เล่น (ซ้อมคนเดียวได้) — ไม่มี GameStateManager ในฉาก = ได้เสมอ</summary>
         public static bool CombatAllowed =>
             Instance == null || Instance._currentMatchState == MatchState.InMatch || Instance._currentMatchState == MatchState.WaitingForPlayers;
+
+        /// <summary>
+        /// Lab 09: กติกาว่า "ใครทำดาเมจใส่ใครได้" ตัดสินบน Server ที่เดียว (ดาบ, กระสุน)
+        /// ผู้เล่นตีฐานไม่ได้เสมอ · โหมด Co-op ผู้เล่นตีกันเองไม่ได้ · บอท (-1) ตีได้ทุกคน
+        /// </summary>
+        public static bool CanDamage(int attackerIndex, int targetIndex)
+        {
+            if (attackerIndex < 0) return true;
+            if (targetIndex == GameConstants.ObjectivePlayerIndex) return false;
+            if (Instance != null && Instance._coopMode && targetIndex >= 0) return false;
+            return true;
+        }
 
         // ---- IMatchStateSource: ให้ UI อ่านสถานะโดยไม่รู้จัก Mirror ----
         bool IMatchStateSource.IsOnline => NetworkServer.active || NetworkClient.isConnected;
@@ -132,7 +147,32 @@ namespace DG333.Networking
 
             // M3: ล้างไอเทมที่เหลือจากรอบก่อน
             foreach (var spawner in FindObjectsByType<ServerWorldSpawner>()) spawner.ServerClearAll();
+
+            // รีเซ็ตเวฟก่อนเข้า InMatch ไม่ให้ผล "ครบเวฟ" ของรอบก่อนตัดสินรอบใหม่ทันที
+            if (UM_AIWaveSpawner.Instance != null) UM_AIWaveSpawner.Instance.ServerResetWaves();
+            // Lab 09: ฐานกลับมาเต็ม (โหมด Co-op)
+            if (UM_BaseObjective.Instance != null) UM_BaseObjective.Instance.ServerResetObjective();
         }
+
+        // ---------------- Lab 09: ICoopMatchHost (MatchFlow เรียกบน Server เมื่อ CoopEnabled) ----------------
+
+        bool ICoopMatchHost.CoopEnabled => _coopMode;
+
+        CoopStatus ICoopMatchHost.EvaluateCoop(int playersAtStart)
+        {
+            var objective = UM_BaseObjective.Instance;
+            if (objective != null && objective.IsDead) return CoopStatus.Defeat;
+
+            int alive = ((IMatchFlowHost)this).GetAlivePlayers(out _);
+            if (alive == 0 && playersAtStart > 0) return CoopStatus.Defeat;
+
+            var waves = UM_AIWaveSpawner.Instance;
+            if (waves != null && waves.AllWavesCleared) return CoopStatus.Victory;
+
+            return CoopStatus.Pending;
+        }
+
+        void ICoopMatchHost.OnCoopResult(bool victory) => RpcCoopResult(victory);
 
         int IMatchFlowHost.GetAlivePlayers(out int lastAliveIndex)
         {
@@ -190,6 +230,12 @@ namespace DG333.Networking
         private void RpcMatchWon(int winnerIndex)
         {
             GameEvents.OnMatchWon?.Invoke(winnerIndex);
+        }
+
+        [ClientRpc]
+        private void RpcCoopResult(bool victory)
+        {
+            GameEvents.OnCoopResult?.Invoke(victory);
         }
 
         private void HandleMatchStateChanged(MatchState oldState, MatchState newState)

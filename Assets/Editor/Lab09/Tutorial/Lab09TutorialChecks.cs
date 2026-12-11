@@ -28,10 +28,10 @@ namespace DG333.Tools.Tutorial
     }
 
     /// <summary>
-    /// ตัวตรวจความคืบหน้าของ Lab 08 — ไม่อ้างอิง Mirror หรือสคริปต์ Networking ตรง ๆ
+    /// ตัวตรวจความคืบหน้าของ Lab 09 — ไม่อ้างอิง Mirror หรือสคริปต์ Networking ตรง ๆ
     /// (ใช้ Reflection และชื่อ Component) เพื่อให้ Editor compile ได้ตั้งแต่ starter ยังไม่มีคลาสเหล่านั้น
     /// </summary>
-    internal static class Lab08Checks
+    internal static class Lab09Checks
     {
         public const string ArenaScenePath = "Assets/01_Laboratory/Scenes/03-UM-BaseDefense.unity";
         public const string NetworkingDir = "Assets/01_Laboratory/Scripts/Networking";
@@ -207,95 +207,43 @@ namespace DG333.Tools.Tutorial
                 : CheckResult.Unknown("ฉากนี้ยังไม่ได้เปิดอยู่ (ขั้นตอนต่อไปที่ตรวจในฉากต้องเปิดไว้)");
         }
 
-        public const string EnemyFsmPrefabPath = "Assets/01_Laboratory/Prefabs/AI/UM_Enemy_FSM.prefab";
         public const string BasePrefabPath = "Assets/01_Laboratory/Prefabs/World/BaseObjective.prefab";
+        public const string BaseDefenseScenePath = "Assets/01_Laboratory/Scenes/03-UM-BaseDefense.unity";
 
-        /// <summary>ระบบของ Lab 07 ครบ (Game State + World Spawning)</summary>
-        public static CheckResult Lab07BaseReady()
+        /// <summary>ระบบของ Lab 08 ครบ (Network AI)</summary>
+        public static CheckResult Lab08BaseReady()
         {
-            var types = TypesExist("UM_GameStateManager", "ServerWorldSpawner", "NetworkWorldEntity");
-            if (types.Status != CheckStatus.Pass) return CheckResult.Fail(types.Detail + " — ทำ Lab 07 ให้เสร็จก่อน หรือใช้โปรเจกต์ starter ของ Lab 08");
+            var types = TypesExist("UM_AINetworkHandler", "UM_NetworkAIAgent", "UM_AIWaveSpawner", "UM_BaseObjective");
+            if (types.Status != CheckStatus.Pass) return CheckResult.Fail(types.Detail + " — ทำ Lab 08 ให้เสร็จก่อน หรือใช้โปรเจกต์ starter ของ Lab 09");
             return CheckResult.Pass();
         }
 
-        /// <summary>scaffold AI จาก starter: NavMeshSurface ที่มีข้อมูลในฉาก + Prefab บอท FSM ที่มีส่วน AI</summary>
-        public static CheckResult AiScaffoldReady()
+        /// <summary>scaffold จาก starter: ปุ่มโกงจำลองบน UM_Player · บรรทัดเวฟ/ฐานบน HUD · Prefab ฐาน</summary>
+        public static CheckResult Lab09ScaffoldReady()
         {
-            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(EnemyFsmPrefabPath);
-            if (prefab == null) return CheckResult.Fail("ไม่พบ Prefabs/AI/UM_Enemy_FSM.prefab — Import starter package ของ Lab 08 ใหม่");
-            string missing = MissingComponents(prefab, "NavMeshAgent", "AIActionController", "AITargetSelector", "AIBrain_FSM");
-            if (missing.Length > 0) return CheckResult.Fail("UM_Enemy_FSM ยังขาด Component ฝั่ง AI: " + missing);
+            var player = AssetDatabase.LoadAssetAtPath<GameObject>(PlayerPrefabPath);
+            if (player == null || GetByTypeName(player, "DevCheatInput") == null)
+                return CheckResult.Fail("UM_Player ยังไม่มี DevCheatInput — Import starter package ของ Lab 09 ใหม่");
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(BasePrefabPath) == null)
+                return CheckResult.Fail("ไม่พบ Prefabs/World/BaseObjective.prefab — Import starter package ของ Lab 09 ใหม่");
 
             var gate = RequireArena();
             if (gate.HasValue) return gate.Value;
-            var surface = GetByTypeName(FindInScene("NavMeshSurface"), "NavMeshSurface");
-            if (surface == null) return CheckResult.Fail("ฉากยังไม่มี NavMeshSurface — Import starter package ของ Lab 08 ใหม่");
-            return IsReferenceAssigned(surface, "m_NavMeshData") == true
+            var hud = GetByTypeName(FindInScene("HUD_Canvas"), "GameHUD");
+            return hud != null && IsReferenceAssigned(hud, "_textObjective") == true
                 ? CheckResult.Pass()
-                : CheckResult.Fail("NavMeshSurface ยังไม่มีข้อมูล NavMesh (Bake)");
+                : CheckResult.Fail("GameHUD ยังไม่มี Text_Objective — Import starter package ของ Lab 09 ใหม่");
         }
 
-        /// <summary>Prefab บอท FSM มี Component เครือข่ายครบ และผูกสมอง/Sensor ให้ UM_AINetworkHandler แล้ว</summary>
-        public static CheckResult EnemyPrefabNetworked()
-        {
-            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(EnemyFsmPrefabPath);
-            if (prefab == null) return CheckResult.Fail("ไม่พบ Prefabs/AI/UM_Enemy_FSM.prefab");
-            string missing = MissingComponents(prefab, "NetworkIdentity", "NetworkTransformReliable", "UM_AINetworkHandler", "UM_NetworkAIAgent");
-            if (missing.Length > 0) return CheckResult.Fail("UM_Enemy_FSM ยังขาด Component: " + missing);
-
-            var handler = GetByTypeName(prefab, "UM_AINetworkHandler");
-            using var so = new SerializedObject(handler);
-            var brains = so.FindProperty("_brains");
-            var sensors = so.FindProperty("_serverSensors");
-            if (brains == null || brains.arraySize == 0 || brains.GetArrayElementAtIndex(0).objectReferenceValue == null)
-                return CheckResult.Fail("UM_AINetworkHandler: ช่อง Brains ยังว่าง (ลาก AIBrain_FSM ใส่)");
-            if (sensors == null || sensors.arraySize == 0 || sensors.GetArrayElementAtIndex(0).objectReferenceValue == null)
-                return CheckResult.Fail("UM_AINetworkHandler: ช่อง Server Sensors ยังว่าง (ลาก AITargetSelector ใส่)");
-
-            var nt = GetByTypeName(prefab, "NetworkTransformReliable");
-            using var nso = new SerializedObject(nt);
-            var dir = nso.FindProperty("syncDirection");
-            if (dir != null && dir.enumValueIndex != 0) return CheckResult.Fail("NetworkTransformReliable: Sync Direction ต้องเป็น Server To Client");
-            return CheckResult.Pass();
-        }
-
-        /// <summary>Prefab บอท FSM อยู่ใน Registered Spawnable Prefabs</summary>
-        public static CheckResult EnemyPrefabRegistered()
+        /// <summary>GameManager มี UM_ServerValidator</summary>
+        public static CheckResult ValidatorOnGameManager()
         {
             var gate = RequireArena();
             if (gate.HasValue) return gate.Value;
-            var manager = GetByTypeName(FindInScene("NetworkManager"), "UM_NetworkManager");
-            if (manager == null) return CheckResult.Fail("ไม่พบ UM_NetworkManager บนวัตถุ NetworkManager ในฉาก");
-            using var so = new SerializedObject(manager);
-            var list = so.FindProperty("spawnPrefabs");
-            for (int i = 0; list != null && i < list.arraySize; i++)
-            {
-                var item = list.GetArrayElementAtIndex(i).objectReferenceValue;
-                if (item != null && AssetDatabase.GetAssetPath(item) == EnemyFsmPrefabPath) return CheckResult.Pass();
-            }
-            return CheckResult.Fail("Registered Spawnable Prefabs ยังไม่มี UM_Enemy_FSM");
-        }
-
-        /// <summary>AIWaveSpawner ในฉาก: NetworkIdentity + UM_AIWaveSpawner ที่ใส่ Prefab และจุดเกิดแล้ว</summary>
-        public static CheckResult WaveSpawnerInScene()
-        {
-            var gate = RequireArena();
-            if (gate.HasValue) return gate.Value;
-
-            var go = FindInScene("AIWaveSpawner");
-            if (go == null) return CheckResult.Fail("ยังไม่มีวัตถุ AIWaveSpawner ในฉาก");
-            string missing = MissingComponents(go, "NetworkIdentity", "UM_AIWaveSpawner");
-            if (missing.Length > 0) return CheckResult.Fail("AIWaveSpawner ยังขาด Component: " + missing);
-
-            var spawner = GetByTypeName(go, "UM_AIWaveSpawner");
-            using var so = new SerializedObject(spawner);
-            var prefabs = so.FindProperty("_enemyPrefabs");
-            if (prefabs == null || prefabs.arraySize == 0 || prefabs.GetArrayElementAtIndex(0).objectReferenceValue == null)
-                return CheckResult.Fail("UM_AIWaveSpawner: ช่อง Enemy Prefabs ยังว่าง");
-            var points = so.FindProperty("_spawnPoints");
-            return points != null && points.arraySize > 0
-                ? CheckResult.Pass()
-                : CheckResult.Fail("UM_AIWaveSpawner: ยังไม่มี Spawn Points");
+            var gm = FindInScene(GameManagerName);
+            if (gm == null) return CheckResult.Fail("ไม่พบวัตถุ GameManager ในฉาก");
+            string missing = MissingComponents(gm, "UM_ServerValidator");
+            return missing.Length == 0 ? CheckResult.Pass() : CheckResult.Fail("GameManager ยังขาด Component: " + missing);
         }
 
         /// <summary>Prefab ฐานมี NetworkIdentity + UM_BaseObjective</summary>
@@ -307,15 +255,24 @@ namespace DG333.Tools.Tutorial
             return missing.Length == 0 ? CheckResult.Pass() : CheckResult.Fail("BaseObjective ยังขาด Component: " + missing);
         }
 
-        /// <summary>วาง Prefab BaseObjective ในฉาก 03-UM-BaseDefense แล้ว</summary>
-        public static CheckResult BaseObjectiveInScene()
+        /// <summary>
+        /// ฉาก 03-UM-BaseDefense: มีอยู่ อยู่ใน Build Settings · Coop Mode เปิด · Max Waves = 3 · วางฐานแล้ว
+        /// ตรวจจากไฟล์ฉากโดยตรง (ไม่เปิดฉาก เพื่อไม่รบกวนฉากที่ผู้เรียนกำลังทำงาน)
+        /// </summary>
+        public static CheckResult BaseDefenseSceneReady()
         {
-            var gate = RequireArena();
-            if (gate.HasValue) return gate.Value;
-            var go = FindInScene("BaseObjective");
-            if (go == null) return CheckResult.Fail("ยังไม่ได้วาง BaseObjective ในฉาก 03-UM-BaseDefense");
-            string missing = MissingComponents(go, "NetworkIdentity", "UM_BaseObjective");
-            return missing.Length == 0 ? CheckResult.Pass() : CheckResult.Fail("BaseObjective ในฉากยังขาด Component: " + missing);
+            string full = System.IO.Path.Combine(System.IO.Directory.GetCurrentDirectory(), BaseDefenseScenePath);
+            if (!System.IO.File.Exists(full)) return CheckResult.Fail("ยังไม่มีฉาก Scenes/03-UM-BaseDefense");
+            bool inBuild = false;
+            foreach (var sc in EditorBuildSettings.scenes) if (sc.path == BaseDefenseScenePath && sc.enabled) inBuild = true;
+            if (!inBuild) return CheckResult.Fail("03-UM-BaseDefense ยังไม่อยู่ใน Build Settings (Scenes In Build)");
+
+            string yaml = System.IO.File.ReadAllText(full);
+            if (!yaml.Contains("_coopMode: 1")) return CheckResult.Fail("03-UM-BaseDefense: UM_GameStateManager ยังไม่เปิด Coop Mode");
+            if (!yaml.Contains("_maxWaves: 3")) return CheckResult.Fail("03-UM-BaseDefense: UM_AIWaveSpawner ต้องตั้ง Max Waves = 3");
+            string baseGuid = AssetDatabase.AssetPathToGUID(BasePrefabPath);
+            if (string.IsNullOrEmpty(baseGuid) || !yaml.Contains(baseGuid)) return CheckResult.Fail("03-UM-BaseDefense: ยังไม่ได้วาง Prefab BaseObjective ในฉาก");
+            return CheckResult.Pass();
         }
     }
 }

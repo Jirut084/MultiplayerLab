@@ -82,6 +82,14 @@ namespace DG333.Networking
                 return;
             }
 
+            // Lab 09: เพิ่งถูกจับได้ว่าโกงตำแหน่ง → พักการยิงชั่วคราว
+            var validator = UM_ServerValidator.Instance;
+            if (validator != null && validator.IsActionLocked(connectionToClient.connectionId))
+            {
+                if (_combat != null) _combat.TargetActionRejected("Action locked: movement violation");
+                return;
+            }
+
             // Lab 04: Server ตรวจ Cooldown เอง — Client ที่แก้ค่า _cooldown ให้ต่ำลงจะถูกปฏิเสธ
             if (Time.time < _serverNextFireTime)
             {

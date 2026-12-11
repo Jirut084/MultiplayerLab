@@ -23,6 +23,7 @@ namespace DG333.Networking
     /// - Lab 05: วิ่งเร็วตาม Stamina (UM_PlayerStamina) และหยุดรับ Input เมื่อตาย (UM_Health.IsDead)
     /// - Lab 06: หยุดรับ Input ขณะพิมพ์แชต (ChatUIManager.OnTypingChanged)
     /// - Lab 07: Server รีเซ็ตผู้เล่นตอนเริ่มรอบใหม่ (HP/Stamina/Combat + วาร์ปกลับจุดเกิดโดยไม่ดีดกลับ)
+    /// - Lab 09: Server ตรวจตำแหน่งทุก 0.5 วินาทีด้วย UM_ServerValidator และดึงกลับเมื่อวาร์ป/เร็วเกิน
     /// </summary>
     [RequireComponent(typeof(NetworkIdentity))]
     public class UM_PlayerNetworkController : NetworkBehaviour, IControllable
@@ -82,7 +83,59 @@ namespace DG333.Networking
         public override void OnStopServer()
         {
             ServerPlayers.Remove(this);
+            if (UM_ServerValidator.Instance != null && connectionToClient != null)
+                UM_ServerValidator.Instance.ClearPlayer(connectionToClient.connectionId);   // Lab 09
             base.OnStopServer();
+        }
+
+        // ---------------- Lab 09: Movement Validation ----------------
+
+        // ตรวจเป็นช่วง ๆ (ไม่ใช่ทุกเฟรม) เพื่อทนต่อ Jitter ของเครือข่าย
+        private const float MovementCheckInterval = 0.5f;
+        private float _movementCheckTimer;
+
+        [ServerCallback]
+        private void Update()
+        {
+            var validator = UM_ServerValidator.Instance;
+            if (validator == null || connectionToClient == null) return;
+
+            _movementCheckTimer += Time.deltaTime;
+            if (_movementCheckTimer < MovementCheckInterval) return;
+
+            float elapsed = _movementCheckTimer;
+            _movementCheckTimer = 0f;
+
+            int connectionId = connectionToClient.connectionId;
+            if (!validator.ValidateMovement(connectionId, transform.position, elapsed, out Vector3 lastValid))
+            {
+                ServerCorrectPosition(lastValid);
+            }
+        }
+
+        /// <summary>Lab 09: ไม่ยอมรับตำแหน่งที่โกง — ดึงกลับตำแหน่งล่าสุดที่ผ่านการตรวจ (ทางเดียวกับการวาร์ปตอนเริ่มรอบของ Lab 07)</summary>
+        [Server]
+        private void ServerCorrectPosition(Vector3 position)
+        {
+            Quaternion rotation = transform.rotation;
+            TeleportCharacter(position, rotation);
+            if (_networkTransform != null)
+            {
+                _networkTransform.ServerTeleport(position, rotation);
+                FixReliableDelta(position, rotation);
+            }
+
+            // ตัวละครเป็น Client Authority — เครื่องเจ้าของต้องย้ายเอง ไม่เช่นนั้นจะส่งตำแหน่งที่โกงกลับมาอีก
+            RpcCorrectPosition(position, rotation);
+            UM_ServerValidator.Instance.ResetTracking(connectionToClient.connectionId, position);
+        }
+
+        [ClientRpc]
+        private void RpcCorrectPosition(Vector3 position, Quaternion rotation)
+        {
+            TeleportCharacter(position, rotation);
+            if (_networkTransform != null) FixReliableDelta(position, rotation);
+            if (isLocalPlayer) GameEvents.OnSystemNotification?.Invoke("Position corrected by Server");
         }
 
         [Server]
@@ -111,6 +164,10 @@ namespace DG333.Networking
 
             // 3. ให้ทุกเครื่องย้ายตำแหน่งตรงกันทันที (ตัวละครเป็น Client Authority — เครื่องเจ้าของต้องย้ายเองด้วย)
             RpcRoundReset(position, rotation);
+
+            // Lab 09: Server ย้ายเอง — ไม่นับเป็นการวาร์ป
+            if (UM_ServerValidator.Instance != null && connectionToClient != null)
+                UM_ServerValidator.Instance.ResetTracking(connectionToClient.connectionId, position);
         }
 
         [ClientRpc]

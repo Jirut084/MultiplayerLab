@@ -14,7 +14,7 @@ namespace DG333.Networking
         [SerializeField] private string _serverAddress = "localhost";
         [SerializeField] private ushort _serverPort = GameConstants.DEFAULT_PORT;
 
-        private UM_NetworkManager _manager;
+        private IConnectionEvents _manager;   // Lab 10: UM_NetworkManager หรือ CustomRoomManager
 
         public override string CurrentRoomName => NetworkManager.singleton != null && NetworkServer.active 
             ? "Mirror_HostRoom" 
@@ -22,7 +22,7 @@ namespace DG333.Networking
 
         private void Start()
         {
-            _manager = NetworkManager.singleton as UM_NetworkManager;
+            _manager = NetworkManager.singleton as IConnectionEvents;
             if (_manager != null)
             {
                 _manager.OnClientConnectedToServer += HandleClientConnected;

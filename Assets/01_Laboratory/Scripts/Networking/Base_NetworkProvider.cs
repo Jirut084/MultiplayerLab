@@ -63,7 +63,7 @@ namespace DG333.Networking
     {
         public static T Resolve<T>(MonoBehaviour assigned) where T : class
         {
-            if (assigned is T direct) return direct;
+            if (assigned != null && assigned is T direct) return direct;   // != null ของ Unity: ข้าม Component ที่ถูกทำลายแล้ว
 
             foreach (var behaviour in UnityEngine.Object.FindObjectsByType<MonoBehaviour>())
             {

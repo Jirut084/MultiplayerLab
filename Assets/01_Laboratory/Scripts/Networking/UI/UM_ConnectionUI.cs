@@ -74,6 +74,17 @@ namespace DG333.Networking
 
         private void Update()
         {
+            // Lab 10: Provider อาจถูกทำลายพร้อม NetworkManager ตัวซ้ำในฉากเกม — หาตัวที่ยังอยู่ (DontDestroyOnLoad) ใหม่
+            if (_connection is Object dead && dead == null)
+            {
+                _connection = SceneInterface.Resolve<IConnectionControl>(null);
+                if (_connection != null)
+                {
+                    _connection.StateChanged += UpdateStateUI;
+                    UpdateStateUI(_connection.CurrentState);
+                }
+            }
+
             // ตรวจสอบสถานะการเชื่อมต่ออย่างสม่ำเสมอ เพื่อปิด UI ลงอัตโนมัติเมื่อเปลี่ยนสถานะหรือกำลังเล่นเกม
             CheckConnectionAndSceneState();
         }
