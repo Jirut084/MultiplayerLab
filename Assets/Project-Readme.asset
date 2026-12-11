@@ -12,10 +12,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c891583233e6c464a9c0dd09df294f1d, type: 3}
   m_Name: Project-Readme
   m_EditorClassIdentifier: Assembly-CSharp-Editor::DG333.Tools.ProjectRequirements
-  _title: "Lab 05 — UMSync"
-  _description: "Week 5 : State Synchronization
-HP และ Stamina เป็นสถานะใน [SyncVar(hook)] ทุกเครื่องรวมผู้เล่นที่เข้าทีหลังเห็นค่าปัจจุบัน
-ต่อยอดจากโปรเจกต์ Lab 04 — ตรวจสถานะด้านล่างให้เป็น ✔ ทั้งหมด แล้วเปิด DG333 > Lab 05 Tutorial"
+  _title: "Lab 06 — UMBroadcast"
+  _description: "Week 6 : Custom Network Messages
+แชตและข้อความระบบด้วย NetworkMessage — Server ระบุผู้ส่ง เลือกผู้รับ และตรวจเนื้อหา
+ต่อยอดจากโปรเจกต์ Lab 05 — ตรวจสถานะด้านล่างให้เป็น ✔ ทั้งหมด แล้วเปิด DG333 > Lab 06 Tutorial"
   _expectedUnityVersion: 6000.6.10f1
   _packages:
   - _packageId: com.mirrornetworking.mirror
@@ -74,7 +74,7 @@ HP และ Stamina เป็นสถานะใน [SyncVar(hook)] ทุก
     _ifMissing: "\u0E15\u0E49\u0E2D\u0E07 Build \u0E17\u0E14\u0E2A\u0E2D\u0E1A\u0E41\u0E17\u0E19"
     _url: 
   _steps:
-  - "เปิดโปรเจกต์ Lab 04 ที่ทำเสร็จแล้ว (หรือโปรเจกต์ starter ของ Lab 05) ด้วย Unity ตามเวอร์ชันที่กำหนด แล้วรอ Compile จนเสร็จ"
-  - "ถ้าเริ่มจากโปรเจกต์ Lab 04 ของตัวเอง: Import DG333_Lab05_Starter.unitypackage (ได้ PlayerHUDView + ช่องแถบเลือด/Stamina และหน้าต่าง DG333 > Lab 05 Tutorial)"
-  - "เปิดฉาก 02-UM-Arena-Online แล้วทำตามขั้นใน DG333 > Lab 05 Tutorial (M1 → M2 → M3)"
+  - "เปิดโปรเจกต์ Lab 05 ที่ทำเสร็จแล้ว (หรือโปรเจกต์ starter ของ Lab 06) ด้วย Unity ตามเวอร์ชันที่กำหนด แล้วรอ Compile จนเสร็จ"
+  - "ถ้าเริ่มจากโปรเจกต์ Lab 05 ของตัวเอง: Import DG333_Lab06_Starter.unitypackage (ได้ ChatUIManager + Canvas-Chat.prefab และหน้าต่าง DG333 > Lab 06 Tutorial)"
+  - "เปิดฉาก 02-UM-Arena-Online แล้วทำตามขั้นใน DG333 > Lab 06 Tutorial (M1 → M2 → M3)"
   - "ทดสอบหลายผู้เล่น: Window > Multiplayer > Multiplayer Play Mode เพิ่ม Virtual Player → Host ที่หน้าต่างหลัก, Join ที่ Virtual Player"

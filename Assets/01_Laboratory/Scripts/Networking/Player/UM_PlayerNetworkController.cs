@@ -19,6 +19,7 @@ namespace DG333.Networking
     /// - การเคลื่อนที่เป็น Client-Authoritative ผ่าน NetworkTransform
     /// - Lab 03: Secondary Action (K) ส่งต่อให้ UM_PlayerProjectileSpawner ขอยิงกระสุนผ่าน [Command]
     /// - Lab 04: Primary (J) / Third (L) ส่งต่อให้ UM_PlayerCombat ขอโจมตีระยะประชิดผ่าน [Command]
+    /// - Lab 05: วิ่งเร็วตาม Stamina (UM_PlayerStamina) และหยุดรับ Input เมื่อตาย (UM_Health.IsDead)
     /// </summary>
     [RequireComponent(typeof(NetworkIdentity))]
     public class UM_PlayerNetworkController : NetworkBehaviour, IControllable
@@ -36,6 +37,8 @@ namespace DG333.Networking
         private PlayerVisuals _visuals;
         private UM_PlayerProjectileSpawner _spawner; // Lab 03
         private UM_PlayerCombat _combat;             // Lab 04
+        private UM_PlayerStamina _stamina;           // Lab 05
+        private UM_Health _health;                   // Lab 05
 
         public int PlayerIndex => _playerIndex;
 
@@ -48,6 +51,8 @@ namespace DG333.Networking
             _visuals = GetComponent<PlayerVisuals>();
             _spawner = GetComponent<UM_PlayerProjectileSpawner>(); // Lab 03
             _combat = GetComponent<UM_PlayerCombat>();             // Lab 04
+            _stamina = GetComponent<UM_PlayerStamina>();           // Lab 05
+            _health = GetComponent<UM_Health>();                   // Lab 05
         }
 
         // ---------------- Server ----------------
@@ -82,6 +87,10 @@ namespace DG333.Networking
             if (_visuals != null) _visuals.Initialize(_playerIndex);
 
             GameEvents.OnPlayerSpawned?.Invoke(_playerIndex, gameObject);
+
+            // Lab 05: Hook ไม่ทำงานกับค่าเริ่มต้นตอน Spawn จึงแจ้ง HUD ด้วยค่าปัจจุบันเอง (สำคัญกับผู้เล่นที่เข้าทีหลัง)
+            if (_health != null) _health.PublishHealth();
+            if (_stamina != null) _stamina.PublishStamina();
         }
 
         public override void OnStopClient()
@@ -112,7 +121,25 @@ namespace DG333.Networking
         public void ProcessInput(in EntityInputPayload payload)
         {
             if (!isLocalPlayer || _starterInputs == null) return;
-            _starterInputs.SprintInput(payload.SprintAction);
+
+            // Lab 05: ตายแล้วหยุดรับ Input — IsDead มาจาก HP ที่ซิงก์ (State)
+            if (_health != null && _health.IsDead)
+            {
+                if (_controller != null && _controller.enabled)
+                {
+                    _starterInputs.MoveInput(Vector2.zero);
+                    _controller.enabled = false;
+                }
+                _starterInputs.SprintInput(false);
+                return;
+            }
+
+            // Lab 05: วิ่งเร็วได้เมื่อ Stamina พอ (Owner คำนวณเองแล้วรายงาน Server)
+            bool isMoving = _starterInputs.move.sqrMagnitude > 0.001f;
+            bool canSprint = _stamina != null
+                ? _stamina.TickLocal(payload.SprintAction, isMoving, Time.deltaTime)
+                : payload.SprintAction;
+            _starterInputs.SprintInput(canSprint);
 
             // Lab 03: ไม่ยิงขณะเมาส์อยู่บนปุ่ม UI (เช่นกด DISCONNECT)
             if (IsPointerOverUi()) return;

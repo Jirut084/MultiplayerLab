@@ -18,10 +18,12 @@ namespace DG333.Networking
         private readonly MeleeCombat _combat = new MeleeCombat();
 
         private UM_PlayerNetworkController _player;
+        private UM_Health _health; // Lab 05
 
         private void Awake()
         {
             _player = GetComponent<UM_PlayerNetworkController>();
+            _health = GetComponent<UM_Health>(); // Lab 05
         }
 
         // ---- เรียกจาก Owner (UM_PlayerNetworkController.ProcessInput) ----
@@ -41,6 +43,8 @@ namespace DG333.Networking
         [Command]
         private void CmdPrimaryAttack()
         {
+            if (!CanAct()) return; // Lab 05
+
             // Server ตัดสิน: ผ่าน Cooldown ไหม และโดนใครบ้าง (MeleeCombat เรียก UM_HitReceiver.ApplyDamage ให้เป้าหมาย)
             if (!_combat.TryCleave(transform, _player.PlayerIndex, Time.time, out Vector3 pos, out Quaternion rot, out int hitCount, out int damage))
             {
@@ -55,6 +59,8 @@ namespace DG333.Networking
         [Command]
         private void CmdThirdAttack()
         {
+            if (!CanAct()) return; // Lab 05
+
             if (!_combat.TryAoe(transform, _player.PlayerIndex, Time.time, out Vector3 pos, out Quaternion rot, out int hitCount, out int damage))
             {
                 TargetActionRejected("AoE is on cooldown");
@@ -63,6 +69,15 @@ namespace DG333.Networking
 
             RpcAbilityCast(MeleeCombat.AoeAbilityId, pos, rot);
             if (hitCount > 0) TargetHitConfirmation(hitCount, damage);
+        }
+
+        /// <summary>Lab 05: คนตายโจมตีไม่ได้ — Server ตรวจจากสถานะที่ซิงก์ ไม่เชื่อว่า Client จะหยุดส่งเอง</summary>
+        [Server]
+        private bool CanAct()
+        {
+            if (_health == null || !_health.IsDead) return true;
+            TargetActionRejected("You are dead");
+            return false;
         }
 
         // ---- RPC: Server -> Client ----

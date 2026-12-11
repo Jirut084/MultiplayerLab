@@ -36,11 +36,13 @@ namespace DG333.Networking
         private float _serverNextFireTime;    // Server (Lab 04)
         private UM_PlayerNetworkController _player;
         private UM_PlayerCombat _combat;      // Lab 04: ใช้ส่ง TargetActionRejected
+        private UM_Health _health;            // Lab 05
 
         private void Awake()
         {
             _player = GetComponent<UM_PlayerNetworkController>();
             _combat = GetComponent<UM_PlayerCombat>();
+            _health = GetComponent<UM_Health>();
         }
 
         /// <summary>
@@ -63,6 +65,13 @@ namespace DG333.Networking
             if (_projectilePrefab == null)
             {
                 Debug.LogWarning("[UM_PlayerProjectileSpawner] Projectile Prefab is not assigned!");
+                return;
+            }
+
+            // Lab 05: คนตายยิงไม่ได้ (Server ตรวจจากสถานะที่ซิงก์)
+            if (_health != null && _health.IsDead)
+            {
+                if (_combat != null) _combat.TargetActionRejected("You are dead");
                 return;
             }
 

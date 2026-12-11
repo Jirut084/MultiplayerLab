@@ -11,14 +11,12 @@ namespace DG333.Tools
     [CreateAssetMenu(fileName = "Project-Readme", menuName = "DG333/Project Requirements")]
     public class ProjectRequirements : ScriptableObject
     {
-        [SerializeField] private string _title = "Lab 04 — UMRpc";
-        [SerializeField, TextArea(2, 6)]
-        private string _description =
-            "Remote Procedure Calls: Client ขอโจมตีด้วย [Command] → Server ตัดสิน → [ClientRpc] แจ้งทุกเครื่อง / [TargetRpc] แจ้งเฉพาะคน\n" +
-            "ต่อยอดจากโปรเจกต์ Lab 03 ที่ทำเสร็จแล้ว — ตรวจสถานะด้านล่างให้เป็น ✔ ทั้งหมด แล้วเปิด DG333 > Lab 04 Tutorial";
+        [SerializeField] private string _title = "Lab 05 — UMSync";
+        [SerializeField, TextArea(2, 6)] private string _description =
+            "State Synchronization: HP และ Stamina เป็นสถานะใน [SyncVar(hook)] ทุกเครื่องรวมผู้เล่นที่เข้าทีหลังเห็นค่าปัจจุบัน\n" +
+            "ต่อยอดจากโปรเจกต์ Lab 04 ที่ทำเสร็จแล้ว — ตรวจสถานะด้านล่างให้เป็น ✔ ทั้งหมด แล้วเปิด DG333 > Lab 05 Tutorial";
         [SerializeField] private string _expectedUnityVersion = "6000.6.10f1";
-        [SerializeField]
-        private PackageRequirement[] _packages =
+        [SerializeField] private PackageRequirement[] _packages =
         {
             new PackageRequirement("com.mirrornetworking.mirror", "Mirror Networking", "96.6.4", true,
                 "Network Framework: NetworkManager, SyncVar, Command/Rpc, KCP Transport (ติดตั้งผ่าน OpenUPM Scoped Registry)",
@@ -36,12 +34,11 @@ namespace DG333.Tools
             new PackageRequirement("com.unity.multiplayer.playmode", "Multiplayer Play Mode", "3.0.0", false,
                 "ทดสอบหลายผู้เล่นใน Editor เดียว", "ต้อง Build ทดสอบแทน", ""),
         };
-        [SerializeField, TextArea(1, 3)]
-        private string[] _steps =
+        [SerializeField, TextArea(1, 3)] private string[] _steps =
         {
-            "เปิดโปรเจกต์ Lab 03 ที่ทำเสร็จแล้ว (หรือโปรเจกต์ starter ของ Lab 04) ด้วย Unity ตามเวอร์ชันที่กำหนด แล้วรอ Compile จนเสร็จ",
-            "ถ้าเริ่มจากโปรเจกต์ Lab 03 ของตัวเอง: Import DG333_Lab04_Starter.unitypackage (ได้หน้าต่าง DG333 > Lab 04 Tutorial)",
-            "เปิดฉาก 02-UM-Arena-Online แล้วทำตามขั้นใน DG333 > Lab 04 Tutorial (M1 → M2 → M3)",
+            "เปิดโปรเจกต์ Lab 04 ที่ทำเสร็จแล้ว (หรือโปรเจกต์ starter ของ Lab 05) ด้วย Unity ตามเวอร์ชันที่กำหนด แล้วรอ Compile จนเสร็จ",
+            "ถ้าเริ่มจากโปรเจกต์ Lab 04 ของตัวเอง: Import DG333_Lab05_Starter.unitypackage (ได้ PlayerHUDView + ช่องแถบเลือด/Stamina และหน้าต่าง DG333 > Lab 05 Tutorial)",
+            "เปิดฉาก 02-UM-Arena-Online แล้วทำตามขั้นใน DG333 > Lab 05 Tutorial (M1 → M2 → M3)",
             "ทดสอบหลายผู้เล่น: Window > Multiplayer > Multiplayer Play Mode เพิ่ม Virtual Player → Host ที่หน้าต่างหลัก, Join ที่ Virtual Player",
         };
 
