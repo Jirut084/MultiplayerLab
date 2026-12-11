@@ -11,10 +11,10 @@ namespace DG333.Tools
     [CreateAssetMenu(fileName = "Project-Readme", menuName = "DG333/Project Requirements")]
     public class ProjectRequirements : ScriptableObject
     {
-        [SerializeField] private string _title = "Lab 07 — UMGameState";
+        [SerializeField] private string _title = "Lab 08 — UMNetworkAI";
         [SerializeField, TextArea(2, 6)] private string _description =
-            "Game State & World Spawning: สถานะแมตช์บน Scene Object ([SyncVar] + SyncDictionary), รีเซ็ตรอบอย่างปลอดภัย และวัตถุที่ Server สร้าง\n" +
-            "ต่อยอดจากโปรเจกต์ Lab 06 ที่ทำเสร็จแล้ว — ตรวจสถานะด้านล่างให้เป็น ✔ ทั้งหมด แล้วเปิด DG333 > Lab 07 Tutorial";
+            "Network AI: บอทที่ Server เป็นเจ้าของ — สมองและ NavMesh รันบน Server, Client รับตำแหน่ง/สถานะ/วงเตือน และ Wave Spawner\n" +
+            "ต่อยอดจากโปรเจกต์ Lab 07 ที่ทำเสร็จแล้ว — ตรวจสถานะด้านล่างให้เป็น ✔ ทั้งหมด แล้วเปิด DG333 > Lab 08 Tutorial";
         [SerializeField] private string _expectedUnityVersion = "6000.6.10f1";
         [SerializeField] private PackageRequirement[] _packages =
         {
@@ -36,9 +36,9 @@ namespace DG333.Tools
         };
         [SerializeField, TextArea(1, 3)] private string[] _steps =
         {
-            "เปิดโปรเจกต์ Lab 06 ที่ทำเสร็จแล้ว (หรือโปรเจกต์ starter ของ Lab 07) ด้วย Unity ตามเวอร์ชันที่กำหนด แล้วรอ Compile จนเสร็จ",
-            "ถ้าเริ่มจากโปรเจกต์ Lab 06 ของตัวเอง: Import DG333_Lab07_Starter.unitypackage (ได้ GameHUD + MatchResultView, Prefab ไอเทม และหน้าต่าง DG333 > Lab 07 Tutorial)",
-            "เปิดฉาก 02-UM-Arena-Online แล้วทำตามขั้นใน DG333 > Lab 07 Tutorial (M1 → M2 → M3)",
+            "เปิดโปรเจกต์ Lab 07 ที่ทำเสร็จแล้ว (หรือโปรเจกต์ starter ของ Lab 08) ด้วย Unity ตามเวอร์ชันที่กำหนด แล้วรอ Compile จนเสร็จ",
+            "ถ้าเริ่มจากโปรเจกต์ Lab 07 ของตัวเอง: Import DG333_Lab08_Starter.unitypackage (ได้ AI framework, NavMesh, Prefab บอท และหน้าต่าง DG333 > Lab 08 Tutorial)",
+            "เปิดฉาก 03-UM-BaseDefense แล้วทำตามขั้นใน DG333 > Lab 08 Tutorial (M1 → M2 → M3)",
             "ทดสอบหลายผู้เล่น: Window > Multiplayer > Multiplayer Play Mode เพิ่ม Virtual Player → Host ที่หน้าต่างหลัก, Join ที่ Virtual Player",
         };
 

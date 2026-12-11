@@ -1381,9 +1381,13 @@ GameObject:
   - component: {fileID: 6545369092074098728}
   - component: {fileID: 6851761145246172337}
   - component: {fileID: 7533770621443878367}
+  - component: {fileID: 276854381529322512}
+  - component: {fileID: 6610164607756421709}
   - component: {fileID: 8604714167842471771}
   - component: {fileID: 1418473827073602164}
   - component: {fileID: 1012033649680788995}
+  - component: {fileID: 7296937286084135299}
+  - component: {fileID: 5818154365911664563}
   - component: {fileID: 6864524423952725862}
   - component: {fileID: 6928943864851243711}
   m_Layer: 8
@@ -1505,6 +1509,58 @@ NavMeshAgent:
   m_BaseOffset: 0
   m_WalkableMask: 4294967295
   m_ObstacleAvoidanceType: 4
+--- !u!114 &276854381529322512
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3094036551436046341}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9b91ecbcc199f4492b9a91e820070131, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Mirror::Mirror.NetworkIdentity
+  sceneId: 0
+  _assetId: 0
+  serverOnly: 0
+  visibility: 0
+  hasSpawned: 0
+--- !u!114 &6610164607756421709
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3094036551436046341}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ff3ba0becae47b8b9381191598957c8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Mirror.Components::Mirror.NetworkTransformReliable
+  syncMethod: 0
+  syncDirection: 0
+  syncMode: 0
+  syncInterval: 0.05
+  target: {fileID: 3201259754594439995}
+  updateMethod: 0
+  syncPosition: 1
+  syncRotation: 1
+  syncScale: 0
+  onlySyncOnChange: 1
+  compressRotation: 1
+  interpolatePosition: 1
+  interpolateRotation: 1
+  interpolateScale: 1
+  coordinateSpace: 0
+  timelineOffset: 1
+  showGizmos: 0
+  showOverlay: 0
+  overlayColor: {r: 0, g: 0, b: 0, a: 0.5}
+  onlySyncOnChangeCorrectionMultiplier: 2
+  rotationSensitivity: 0.01
+  positionPrecision: 0.01
+  scalePrecision: 0.01
 --- !u!114 &8604714167842471771
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1555,6 +1611,62 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 256
   threatRadius: 1.2
+--- !u!114 &7296937286084135299
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3094036551436046341}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c5f70f7664b006b43af6c696fbd3ca9e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DG333.Networking.UM_AINetworkHandler
+  syncMethod: 0
+  syncDirection: 0
+  syncMode: 0
+  syncInterval: 0
+  _brains:
+  - {fileID: 1012033649680788995}
+  _serverSensors:
+  - {fileID: 1418473827073602164}
+  _renderers:
+  - {fileID: 4919284821010512616}
+  _idleColor: {r: 0.55, g: 0.55, b: 0.55, a: 1}
+  _walkColor: {r: 0.2, g: 0.85, b: 0.3, a: 1}
+  _runColor: {r: 0.95, g: 0.2, b: 0.2, a: 1}
+  _attackColor: {r: 1, g: 0.85, b: 0.1, a: 1}
+  _deadColor: {r: 0.15, g: 0.15, b: 0.15, a: 1}
+--- !u!114 &5818154365911664563
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3094036551436046341}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4b2bb233a07176840b4d2c5da7743600, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DG333.Networking.UM_NetworkAIAgent
+  syncMethod: 0
+  syncDirection: 0
+  syncMode: 0
+  syncInterval: 0
+  _maxHealth: 60
+  _attackRange: 2.2
+  _attackRadius: 1.6
+  _attackDamage: 15
+  _attackWindup: 0.7
+  _attackRecover: 0.4
+  _attackCooldown: 1.5
+  _useThreatTable: 1
+  _leashRange: 30
+  _huntWhenNoTarget: 1
+  _stuckTimeout: 4
+  _takeoverDuration: 4
+  _destroyDelay: 1.5
 --- !u!114 &6864524423952725862
 MonoBehaviour:
   m_ObjectHideFlags: 0

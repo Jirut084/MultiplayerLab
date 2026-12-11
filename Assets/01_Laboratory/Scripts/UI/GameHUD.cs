@@ -22,6 +22,13 @@ namespace DG333.Presentation
         [SerializeField] private Text _textState;
         [SerializeField] private Text _textScore;
         [SerializeField] private Text _textNotification;
+        [Tooltip("เวฟปัจจุบัน + พลังชีวิตฐาน (Lab 08–09) — เว้นว่างได้")]
+        [SerializeField] private Text _textObjective;
+
+        private int _wave;
+        private int _totalWaves;
+        private int _baseHealth = -1;
+        private int _baseMaxHealth;
 
         private IMatchStateSource _match;
         private Coroutine _notificationRoutine;
@@ -35,11 +42,47 @@ namespace DG333.Presentation
         private void OnEnable()
         {
             GameEvents.OnSystemNotification += HandleNotification;
+            GameEvents.OnWaveChanged += HandleWaveChanged;
+            GameEvents.OnObjectiveHealthChanged += HandleObjectiveChanged;
         }
 
         private void OnDisable()
         {
             GameEvents.OnSystemNotification -= HandleNotification;
+            GameEvents.OnWaveChanged -= HandleWaveChanged;
+            GameEvents.OnObjectiveHealthChanged -= HandleObjectiveChanged;
+        }
+
+        private void HandleWaveChanged(int wave, int total)
+        {
+            _wave = wave;
+            _totalWaves = total;
+            RefreshObjectiveText();
+        }
+
+        private void HandleObjectiveChanged(int current, int max)
+        {
+            _baseHealth = current;
+            _baseMaxHealth = max;
+            RefreshObjectiveText();
+        }
+
+        private void RefreshObjectiveText()
+        {
+            if (_textObjective == null) return;
+
+            var sb = new StringBuilder();
+            if (_wave > 0)
+            {
+                sb.Append("Wave ").Append(_wave);
+                if (_totalWaves > 0) sb.Append(" / ").Append(_totalWaves);
+            }
+            if (_baseHealth >= 0)
+            {
+                if (sb.Length > 0) sb.Append("    ");
+                sb.Append("Base ").Append(_baseHealth).Append(" / ").Append(_baseMaxHealth);
+            }
+            _textObjective.text = sb.ToString();
         }
 
         private void Update()

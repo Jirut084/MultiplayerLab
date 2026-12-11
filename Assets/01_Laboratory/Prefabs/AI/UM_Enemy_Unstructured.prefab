@@ -3592,9 +3592,13 @@ GameObject:
   - component: {fileID: 4052859944786171946}
   - component: {fileID: 866494594291404892}
   - component: {fileID: 5895096355476796989}
+  - component: {fileID: 7429869041516529096}
+  - component: {fileID: 2167953122322568449}
   - component: {fileID: 7472258737037782784}
   - component: {fileID: 7252416784172750699}
   - component: {fileID: 1633811837801582799}
+  - component: {fileID: 542581541134230877}
+  - component: {fileID: 116426359135629948}
   - component: {fileID: 8456758602560616268}
   - component: {fileID: 8955019689136705139}
   m_Layer: 8
@@ -3716,6 +3720,58 @@ NavMeshAgent:
   m_BaseOffset: 0
   m_WalkableMask: 4294967295
   m_ObstacleAvoidanceType: 4
+--- !u!114 &7429869041516529096
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7104912956681265753}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9b91ecbcc199f4492b9a91e820070131, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Mirror::Mirror.NetworkIdentity
+  sceneId: 0
+  _assetId: 0
+  serverOnly: 0
+  visibility: 0
+  hasSpawned: 0
+--- !u!114 &2167953122322568449
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7104912956681265753}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ff3ba0becae47b8b9381191598957c8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Mirror.Components::Mirror.NetworkTransformReliable
+  syncMethod: 0
+  syncDirection: 0
+  syncMode: 0
+  syncInterval: 0.05
+  target: {fileID: 8156294279212224977}
+  updateMethod: 0
+  syncPosition: 1
+  syncRotation: 1
+  syncScale: 0
+  onlySyncOnChange: 1
+  compressRotation: 1
+  interpolatePosition: 1
+  interpolateRotation: 1
+  interpolateScale: 1
+  coordinateSpace: 0
+  timelineOffset: 1
+  showGizmos: 0
+  showOverlay: 0
+  overlayColor: {r: 0, g: 0, b: 0, a: 0.5}
+  onlySyncOnChangeCorrectionMultiplier: 2
+  rotationSensitivity: 0.01
+  positionPrecision: 0.01
+  scalePrecision: 0.01
 --- !u!114 &7472258737037782784
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3772,6 +3828,62 @@ MonoBehaviour:
   patrolRadius: 15
   minIdleTime: 1
   maxIdleTime: 3
+--- !u!114 &542581541134230877
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7104912956681265753}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c5f70f7664b006b43af6c696fbd3ca9e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DG333.Networking.UM_AINetworkHandler
+  syncMethod: 0
+  syncDirection: 0
+  syncMode: 0
+  syncInterval: 0
+  _brains:
+  - {fileID: 1633811837801582799}
+  _serverSensors:
+  - {fileID: 7252416784172750699}
+  _renderers:
+  - {fileID: 7520120884920273663}
+  _idleColor: {r: 0.55, g: 0.55, b: 0.55, a: 1}
+  _walkColor: {r: 0.2, g: 0.85, b: 0.3, a: 1}
+  _runColor: {r: 0.95, g: 0.2, b: 0.2, a: 1}
+  _attackColor: {r: 1, g: 0.85, b: 0.1, a: 1}
+  _deadColor: {r: 0.15, g: 0.15, b: 0.15, a: 1}
+--- !u!114 &116426359135629948
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7104912956681265753}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4b2bb233a07176840b4d2c5da7743600, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DG333.Networking.UM_NetworkAIAgent
+  syncMethod: 0
+  syncDirection: 0
+  syncMode: 0
+  syncInterval: 0
+  _maxHealth: 60
+  _attackRange: 2.2
+  _attackRadius: 1.6
+  _attackDamage: 15
+  _attackWindup: 0.7
+  _attackRecover: 0.4
+  _attackCooldown: 1.5
+  _useThreatTable: 1
+  _leashRange: 30
+  _huntWhenNoTarget: 1
+  _stuckTimeout: 4
+  _takeoverDuration: 4
+  _destroyDelay: 1.5
 --- !u!114 &8456758602560616268
 MonoBehaviour:
   m_ObjectHideFlags: 0

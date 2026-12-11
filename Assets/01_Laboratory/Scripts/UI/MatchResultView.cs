@@ -23,6 +23,7 @@ namespace DG333.Presentation
         [SerializeField] private Button _restartButton;
 
         private IMatchCommands _commands;
+        private string _coopTitle;   // Lab 09: ผล Co-op มาถึงช่วง RoundOver ก่อน MatchSummary
 
         private void Awake()
         {
@@ -40,6 +41,7 @@ namespace DG333.Presentation
             GameEvents.OnRoundWon += HandleRoundWon;
             GameEvents.OnMatchWon += HandleMatchWon;
             GameEvents.OnMatchStateChanged += HandleMatchStateChanged;
+            GameEvents.OnCoopResult += HandleCoopResult;
         }
 
         private void OnDisable()
@@ -47,6 +49,13 @@ namespace DG333.Presentation
             GameEvents.OnRoundWon -= HandleRoundWon;
             GameEvents.OnMatchWon -= HandleMatchWon;
             GameEvents.OnMatchStateChanged -= HandleMatchStateChanged;
+            GameEvents.OnCoopResult -= HandleCoopResult;
+        }
+
+        private void HandleCoopResult(bool victory)
+        {
+            _coopTitle = victory ? "VICTORY — BASE DEFENDED!" : "DEFEAT — THE BASE HAS FALLEN";
+            Show(_coopTitle, "Waiting for match summary...", false);
         }
 
         private void HandleRoundWon(int winnerIndex)
@@ -65,6 +74,16 @@ namespace DG333.Presentation
 
         private void HandleMatchStateChanged(string state)
         {
+            // Lab 09: ผล Co-op แสดงไปแล้วตอน RoundOver — ถึง MatchSummary จึงให้ Host กด Restart ได้
+            if (state == "MatchSummary" && _coopTitle != null)
+            {
+                if (_commands == null) _commands = SceneInterface.Resolve<IMatchCommands>(_commandsSource);
+                bool canRestart = _commands != null && _commands.CanRestart;
+                Show(_coopTitle, canRestart ? "Press Restart to Play Again" : "Waiting for host to restart...", canRestart);
+                _coopTitle = null;
+                return;
+            }
+
             // เริ่มรอบ/แมตช์ใหม่ หรือออฟไลน์ แล้วซ่อนแบนเนอร์
             if (state == "Countdown" || state == "InMatch" || state == "WaitingForPlayers" || state == "Offline")
             {
