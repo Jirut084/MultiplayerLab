@@ -14,13 +14,13 @@ namespace DG333.Tools
     [CustomEditor(typeof(ProjectRequirements))]
     public class ProjectRequirementsEditor : UnityEditor.Editor
     {
-        // เมนูของ UM_SetupLab05.cs (ไฟล์นี้ไม่อยู่ใน starter — ปุ่มจะปิดเมื่อไม่พบ)
-        private const string SetupLabTypeName = "DG333.EditorTools.UM_SetupLab05, Assembly-CSharp-Editor";
+        // เมนูของ UM_SetupLab06.cs (ไฟล์นี้ไม่อยู่ใน starter — ปุ่มจะปิดเมื่อไม่พบ)
+        private const string SetupLabTypeName = "DG333.EditorTools.UM_SetupLab06, Assembly-CSharp-Editor";
         private static readonly (string label, string menu)[] LabSetupMenus =
         {
-            ("M1 - Stamina on Player", "DG333/Lab 05/M1 - Stamina on Player"),
-            ("M2 - Health on Player", "DG333/Lab 05/M2 - Health on Player"),
-            ("M3 - Death State (ตรวจสคริปต์)", "DG333/Lab 05/M3 - Death State (Check Scripts)"),
+            ("M1 - Broadcast Service on GameManager", "DG333/Lab 06/M1 - Broadcast Service on GameManager"),
+            ("M2 - Chat Canvas in Scene", "DG333/Lab 06/M2 - Chat Canvas in Scene"),
+            ("M3 - Server Validation (ตรวจสคริปต์)", "DG333/Lab 06/M3 - Server Validation (Check Scripts)"),
         };
         private const string LocalScenePath = "Assets/01_Laboratory/Scenes/01-UM-Arena-Local.unity";
         private const string ArenaScenePath = "Assets/01_Laboratory/Scenes/02-UM-Arena-Online.unity";
@@ -224,7 +224,7 @@ namespace DG333.Tools
             }
 
             GUILayout.Space(6f);
-            EditorGUILayout.LabelField("ตัวช่วยประกอบฉาก Lab 05 (กดหลังเขียนสคริปต์ของ Module นั้นเสร็จ):", EditorStyles.boldLabel);
+            EditorGUILayout.LabelField("ตัวช่วยประกอบฉาก Lab 06 (กดหลังเขียนสคริปต์ของ Module นั้นเสร็จ):", EditorStyles.boldLabel);
             bool hasSetupTools = System.Type.GetType(SetupLabTypeName) != null;
             if (!hasSetupTools)
             {

@@ -8,6 +8,7 @@ using DG333.Core;
 using DG333.Events;
 using DG333.InputDrivers;
 using DG333.Entities;
+using DG333.Presentation;
 
 namespace DG333.Networking
 {
@@ -20,6 +21,7 @@ namespace DG333.Networking
     /// - Lab 03: Secondary Action (K) ส่งต่อให้ UM_PlayerProjectileSpawner ขอยิงกระสุนผ่าน [Command]
     /// - Lab 04: Primary (J) / Third (L) ส่งต่อให้ UM_PlayerCombat ขอโจมตีระยะประชิดผ่าน [Command]
     /// - Lab 05: วิ่งเร็วตาม Stamina (UM_PlayerStamina) และหยุดรับ Input เมื่อตาย (UM_Health.IsDead)
+    /// - Lab 06: หยุดรับ Input ขณะพิมพ์แชต (ChatUIManager.OnTypingChanged)
     /// </summary>
     [RequireComponent(typeof(NetworkIdentity))]
     public class UM_PlayerNetworkController : NetworkBehaviour, IControllable
@@ -39,6 +41,7 @@ namespace DG333.Networking
         private UM_PlayerCombat _combat;             // Lab 04
         private UM_PlayerStamina _stamina;           // Lab 05
         private UM_Health _health;                   // Lab 05
+        private bool _typingBlocked;                 // Lab 06
 
         public int PlayerIndex => _playerIndex;
 
@@ -95,6 +98,7 @@ namespace DG333.Networking
 
         public override void OnStopClient()
         {
+            ChatUIManager.OnTypingChanged -= HandleTypingChanged; // Lab 06
             GameEvents.OnPlayerDespawned?.Invoke(_playerIndex);
             base.OnStopClient();
         }
@@ -114,13 +118,34 @@ namespace DG333.Networking
                 _inputDriver.enabled = true;
             }
 
+            ChatUIManager.OnTypingChanged += HandleTypingChanged; // Lab 06
             GameEvents.OnSystemNotification?.Invoke($"You are Player {_playerIndex + 1}");
+        }
+
+        /// <summary>Lab 06: เริ่ม/หยุดพิมพ์แชต — ปิด PlayerInput ชั่วคราวและเคลียร์ค่าการเคลื่อนที่ที่ค้าง</summary>
+        private void HandleTypingChanged(bool typing)
+        {
+            _typingBlocked = typing;
+            if (_starterInputs != null && typing)
+            {
+                _starterInputs.MoveInput(Vector2.zero);
+                _starterInputs.SprintInput(false);
+            }
+
+            if (_playerInput != null && _playerInput.enabled)
+            {
+                if (typing) _playerInput.DeactivateInput();
+                else _playerInput.ActivateInput();
+            }
         }
 
         /// <summary>IControllable: รับ Payload จาก LocalPlayerInputDriver (Owner เท่านั้น)</summary>
         public void ProcessInput(in EntityInputPayload payload)
         {
             if (!isLocalPlayer || _starterInputs == null) return;
+
+            // Lab 06: กำลังพิมพ์แชต (ปุ่ม J/K/L ในช่องแชตต้องไม่โจมตี)
+            if (_typingBlocked) return;
 
             // Lab 05: ตายแล้วหยุดรับ Input — IsDead มาจาก HP ที่ซิงก์ (State)
             if (_health != null && _health.IsDead)

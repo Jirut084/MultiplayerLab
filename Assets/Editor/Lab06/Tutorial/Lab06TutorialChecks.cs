@@ -28,10 +28,10 @@ namespace DG333.Tools.Tutorial
     }
 
     /// <summary>
-    /// ตัวตรวจความคืบหน้าของ Lab 05 — ไม่อ้างอิง Mirror หรือสคริปต์ Networking ตรง ๆ
+    /// ตัวตรวจความคืบหน้าของ Lab 06 — ไม่อ้างอิง Mirror หรือสคริปต์ Networking ตรง ๆ
     /// (ใช้ Reflection และชื่อ Component) เพื่อให้ Editor compile ได้ตั้งแต่ starter ยังไม่มีคลาสเหล่านั้น
     /// </summary>
-    internal static class Lab05Checks
+    internal static class Lab06Checks
     {
         public const string ArenaScenePath = "Assets/01_Laboratory/Scenes/02-UM-Arena-Online.unity";
         public const string NetworkingDir = "Assets/01_Laboratory/Scripts/Networking";
@@ -207,69 +207,75 @@ namespace DG333.Tools.Tutorial
                 : CheckResult.Unknown("ฉากนี้ยังไม่ได้เปิดอยู่ (ขั้นตอนต่อไปที่ตรวจในฉากต้องเปิดไว้)");
         }
 
-        /// <summary>ระบบ RPC ของ Lab 04 ครบ (สคริปต์ + คอมโพเนนต์บน Player)</summary>
-        public static CheckResult Lab04BaseReady()
+        public const string ChatPrefabPath = "Assets/01_Laboratory/Prefabs/UI/Canvas-Chat.prefab";
+
+        /// <summary>ระบบ State ของ Lab 05 ครบ (สคริปต์ + คอมโพเนนต์บน Player)</summary>
+        public static CheckResult Lab05BaseReady()
         {
-            var types = TypesExist("UM_PlayerNetworkController", "UM_HitReceiver", "UM_PlayerCombat", "UM_PlayerProjectileSpawner");
-            if (types.Status != CheckStatus.Pass) return CheckResult.Fail(types.Detail + " — ทำ Lab 04 ให้เสร็จก่อน หรือใช้โปรเจกต์ starter ของ Lab 05");
+            var types = TypesExist("UM_PlayerNetworkController", "UM_HitReceiver", "UM_Health", "UM_PlayerStamina");
+            if (types.Status != CheckStatus.Pass) return CheckResult.Fail(types.Detail + " — ทำ Lab 05 ให้เสร็จก่อน หรือใช้โปรเจกต์ starter ของ Lab 06");
 
             var player = AssetDatabase.LoadAssetAtPath<GameObject>(PlayerPrefabPath);
             if (player == null) return CheckResult.Fail("ไม่พบ UM_Player.prefab");
-            string missing = MissingComponents(player, "UM_HitReceiver", "UM_PlayerCombat");
+            string missing = MissingComponents(player, "UM_Health", "UM_PlayerStamina");
             return missing.Length == 0
                 ? CheckResult.Pass()
-                : CheckResult.Fail("UM_Player ยังขาด Component ของ Lab 04: " + missing);
+                : CheckResult.Fail("UM_Player ยังขาด Component ของ Lab 05: " + missing);
         }
 
-        /// <summary>HUD ที่ให้มาใน starter: PlayerHUDView บน HUD_Canvas และผูกช่องครบ 4 ผู้เล่น</summary>
-        public static CheckResult HudScaffoldReady()
+        /// <summary>scaffold แชตจาก starter: ChatUIManager + Canvas-Chat.prefab</summary>
+        public static CheckResult ChatScaffoldReady()
+        {
+            if (FindTypeFull("DG333.Presentation.ChatUIManager") == null) return CheckResult.Fail("ไม่พบ ChatUIManager — Import starter package ของ Lab 06 ใหม่");
+            return AssetDatabase.LoadAssetAtPath<GameObject>(ChatPrefabPath) != null
+                ? CheckResult.Pass()
+                : CheckResult.Fail("ไม่พบ Prefabs/UI/Canvas-Chat.prefab — Import starter package ของ Lab 06 ใหม่");
+        }
+
+        /// <summary>NetworkInterfaces.cs มี NetworkEventCode และ INetworkBroadcastService</summary>
+        public static CheckResult BroadcastContractsExist()
+        {
+            if (FindTypeFull("DG333.Core.NetworkEventCode") == null) return CheckResult.Fail("ยังไม่พบ enum NetworkEventCode (DG333.Core)");
+            if (FindTypeFull("DG333.Core.INetworkBroadcastService") == null) return CheckResult.Fail("ยังไม่พบ interface INetworkBroadcastService (DG333.Core)");
+            return CheckResult.Pass();
+        }
+
+        /// <summary>GameManager เป็น Scene Object (NetworkIdentity) และมี UM_ChatBroadcastService</summary>
+        public static CheckResult ServiceOnGameManager()
         {
             var gate = RequireArena();
             if (gate.HasValue) return gate.Value;
 
-            var canvas = FindInScene("HUD_Canvas");
-            var hud = GetByTypeName(canvas, "PlayerHUDView");
-            if (hud == null) return CheckResult.Fail("HUD_Canvas ยังไม่มี PlayerHUDView — Import starter package ของ Lab 05 ใหม่");
-
-            using var so = new SerializedObject(hud);
-            var slots = so.FindProperty("_playerSlots");
-            if (slots == null || !slots.isArray || slots.arraySize < 2) return CheckResult.Fail("PlayerHUDView ยังไม่มีช่องผู้เล่น");
-            for (int i = 0; i < slots.arraySize; i++)
-            {
-                var slot = slots.GetArrayElementAtIndex(i);
-                if (slot.FindPropertyRelative("healthSlider")?.objectReferenceValue == null ||
-                    slot.FindPropertyRelative("staminaSlider")?.objectReferenceValue == null)
-                {
-                    return CheckResult.Fail($"ช่องผู้เล่นที่ {i + 1} ยังไม่ได้ผูก Slider");
-                }
-            }
-            return CheckResult.Pass($"{slots.arraySize} ช่อง");
-        }
-
-        /// <summary>UM_Player มีคอมโพเนนต์ที่ระบุ</summary>
-        public static CheckResult PlayerHas(params string[] components)
-        {
-            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PlayerPrefabPath);
-            if (prefab == null) return CheckResult.Fail("ไม่พบ UM_Player.prefab");
-
-            string missing = MissingComponents(prefab, components);
+            var gm = FindInScene(GameManagerName);
+            if (gm == null) return CheckResult.Fail("ไม่พบวัตถุ GameManager ในฉาก");
+            string missing = MissingComponents(gm, "NetworkIdentity", "UM_ChatBroadcastService");
             return missing.Length == 0
                 ? CheckResult.Pass()
-                : CheckResult.Fail("UM_Player ยังขาด Component: " + missing);
+                : CheckResult.Fail("GameManager ยังขาด Component: " + missing);
         }
 
-        /// <summary>field ที่เป็น [SyncVar] (ตรวจ attribute ด้วยชื่อ เพื่อไม่ต้องอ้าง Mirror)</summary>
-        public static CheckResult SyncVarField(string typeName, string field)
+        /// <summary>Canvas_Chat อยู่ในฉาก มี ChatUIManager และ UM_ChatConnector ที่ผูก Service แล้ว</summary>
+        public static CheckResult ChatCanvasInScene()
         {
-            var t = FindType(typeName);
-            if (t == null) return CheckResult.Fail($"ยังไม่พบคลาส {typeName}");
-            var f = t.GetField(field, BindingFlags.DeclaredOnly | BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
-            if (f == null) return CheckResult.Fail($"{typeName} ยังไม่มี {field}");
-            foreach (var attr in f.GetCustomAttributes(true))
+            var gate = RequireArena();
+            if (gate.HasValue) return gate.Value;
+
+            GameObject chat = null;
+            foreach (var root in UnityEngine.SceneManagement.SceneManager.GetActiveScene().GetRootGameObjects())
             {
-                if (attr.GetType().Name == "SyncVarAttribute") return CheckResult.Pass();
+                foreach (var t in root.GetComponentsInChildren<Transform>(true))
+                {
+                    if (GetByTypeName(t.gameObject, "ChatUIManager") != null) { chat = t.gameObject; break; }
+                }
+                if (chat != null) break;
             }
-            return CheckResult.Fail($"{typeName}.{field} ยังไม่มี [SyncVar]");
+            if (chat == null) return CheckResult.Fail("ยังไม่ได้วาง Canvas-Chat.prefab ในฉาก");
+
+            var connector = GetByTypeName(chat, "UM_ChatConnector");
+            if (connector == null) return CheckResult.Fail($"{chat.name} ยังไม่มี UM_ChatConnector");
+            return IsReferenceAssigned(connector, "_service") == true
+                ? CheckResult.Pass()
+                : CheckResult.Fail("UM_ChatConnector: ช่อง Service ยังว่าง (ลาก GameManager ใส่)");
         }
     }
 }
