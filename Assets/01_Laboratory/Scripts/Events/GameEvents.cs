@@ -5,7 +5,7 @@ namespace DG333.Events
 {
     /// <summary>
     /// Event Channel สำหรับ Presentation (UI / VFX / Camera)
-    /// กติกา: ยิง Event เหล่านี้จาก Client-side callback เท่านั้น (SyncVar hook / ClientRpc)
+    /// กติกา: ยิง Event เหล่านี้จาก Client-side callback เท่านั้น (SyncVar hook / ClientRpc / TargetRpc)
     /// เพื่อให้ Host (Server + Client) ได้รับแต่ละ Event เพียงครั้งเดียว
     /// playerIndex = ลำดับผู้เล่น 0..3 ที่ Server กำหนด (ไม่ใช่ netId)
     /// </summary>
@@ -23,6 +23,11 @@ namespace DG333.Events
         public static Action<int> OnMatchWon;                           // (winnerIndex)
         public static Action<string> OnMatchStateChanged;
         public static Action<string> OnSystemNotification;
+
+        // ---- Lab 04: [TargetRpc] เฉพาะเครื่องของผู้เล่นคนนั้น ----
+        public static Action<int> OnLocalPlayerDamaged;                 // (amount) เราถูกโจมตี
+        public static Action<int, int> OnLocalHitConfirmed;            // (hitCount, damage) เราตีโดน
+        public static Action<string> OnLocalActionRejected;            // (reason) Server ปฏิเสธคำขอของเรา
 
         // ---- Network AI / PvE ----
         public static Action<Vector3, float, float> OnTelegraph;        // (center, radius, duration) วงเตือนก่อนบอทโจมตี
@@ -52,6 +57,9 @@ namespace DG333.Events
             OnMatchWon = null;
             OnMatchStateChanged = null;
             OnSystemNotification = null;
+            OnLocalPlayerDamaged = null;
+            OnLocalHitConfirmed = null;
+            OnLocalActionRejected = null;
             OnTelegraph = null;
             OnEnemyDefeated = null;
             OnObjectiveHealthChanged = null;

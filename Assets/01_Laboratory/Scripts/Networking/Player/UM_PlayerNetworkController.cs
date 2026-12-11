@@ -18,6 +18,7 @@ namespace DG333.Networking
     ///   (Remote Proxy ปิดไว้ เพื่อไม่ให้ PlayerInput หลายตัวแย่งอุปกรณ์กัน)
     /// - การเคลื่อนที่เป็น Client-Authoritative ผ่าน NetworkTransform
     /// - Lab 03: Secondary Action (K) ส่งต่อให้ UM_PlayerProjectileSpawner ขอยิงกระสุนผ่าน [Command]
+    /// - Lab 04: Primary (J) / Third (L) ส่งต่อให้ UM_PlayerCombat ขอโจมตีระยะประชิดผ่าน [Command]
     /// </summary>
     [RequireComponent(typeof(NetworkIdentity))]
     public class UM_PlayerNetworkController : NetworkBehaviour, IControllable
@@ -34,6 +35,7 @@ namespace DG333.Networking
         private LocalPlayerInputDriver _inputDriver;
         private PlayerVisuals _visuals;
         private UM_PlayerProjectileSpawner _spawner; // Lab 03
+        private UM_PlayerCombat _combat;             // Lab 04
 
         public int PlayerIndex => _playerIndex;
 
@@ -45,6 +47,7 @@ namespace DG333.Networking
             _inputDriver = GetComponent<LocalPlayerInputDriver>();
             _visuals = GetComponent<PlayerVisuals>();
             _spawner = GetComponent<UM_PlayerProjectileSpawner>(); // Lab 03
+            _combat = GetComponent<UM_PlayerCombat>();             // Lab 04
         }
 
         // ---------------- Server ----------------
@@ -114,8 +117,15 @@ namespace DG333.Networking
             // Lab 03: ไม่ยิงขณะเมาส์อยู่บนปุ่ม UI (เช่นกด DISCONNECT)
             if (IsPointerOverUi()) return;
 
-            // Secondary Action (K) = ยิงกระสุน: Owner ขอ -> Server สร้าง (Primary/Third แบบออนไลน์เป็นเนื้อหา Lab ถัดไป)
+            // Secondary Action (K) = ยิงกระสุน: Owner ขอ -> Server สร้าง (Lab 03)
             if (payload.SecondaryAction && _spawner != null) _spawner.RequestFireBullet();
+
+            // Lab 04: Primary (J) = Cleave, Third (L) = AoE: Owner ขอ -> Server ตัดสิน
+            if (_combat != null)
+            {
+                if (payload.PrimaryAction) _combat.RequestPrimary();
+                if (payload.ThirdAction) _combat.RequestThird();
+            }
         }
 
         private static bool IsPointerOverUi()

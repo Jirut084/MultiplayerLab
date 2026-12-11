@@ -14,13 +14,13 @@ namespace DG333.Tools
     [CustomEditor(typeof(ProjectRequirements))]
     public class ProjectRequirementsEditor : UnityEditor.Editor
     {
-        // เมนูของ UM_SetupLab03.cs (ไฟล์นี้ไม่อยู่ใน starter — ปุ่มจะปิดเมื่อไม่พบ)
-        private const string SetupLabTypeName = "DG333.EditorTools.UM_SetupLab03, Assembly-CSharp-Editor";
+        // เมนูของ UM_SetupLab04.cs (ไฟล์นี้ไม่อยู่ใน starter — ปุ่มจะปิดเมื่อไม่พบ)
+        private const string SetupLabTypeName = "DG333.EditorTools.UM_SetupLab04, Assembly-CSharp-Editor";
         private static readonly (string label, string menu)[] LabSetupMenus =
         {
-            ("M1 - Networked Bullet Prefab", "DG333/Lab 03/M1 - Networked Bullet Prefab"),
-            ("M2 - Projectile Spawner on Player", "DG333/Lab 03/M2 - Projectile Spawner on Player"),
-            ("M3 - Impact VFX", "DG333/Lab 03/M3 - Impact VFX"),
+            ("M1 - Hit Receiver + Combat on Player", "DG333/Lab 04/M1 - Hit Receiver + Combat on Player"),
+            ("M2 - VFXCueManager in Scene", "DG333/Lab 04/M2 - VFXCueManager in Scene"),
+            ("M3 - TargetRpc (ตรวจสคริปต์)", "DG333/Lab 04/M3 - TargetRpc (Check Scripts)"),
         };
         private const string LocalScenePath = "Assets/01_Laboratory/Scenes/01-UM-Arena-Local.unity";
         private const string ArenaScenePath = "Assets/01_Laboratory/Scenes/02-UM-Arena-Online.unity";
@@ -224,7 +224,7 @@ namespace DG333.Tools
             }
 
             GUILayout.Space(6f);
-            EditorGUILayout.LabelField("ตัวช่วยประกอบฉาก Lab 03 (กดหลังเขียนสคริปต์ของ Module นั้นเสร็จ):", EditorStyles.boldLabel);
+            EditorGUILayout.LabelField("ตัวช่วยประกอบฉาก Lab 04 (กดหลังเขียนสคริปต์ของ Module นั้นเสร็จ):", EditorStyles.boldLabel);
             bool hasSetupTools = System.Type.GetType(SetupLabTypeName) != null;
             if (!hasSetupTools)
             {

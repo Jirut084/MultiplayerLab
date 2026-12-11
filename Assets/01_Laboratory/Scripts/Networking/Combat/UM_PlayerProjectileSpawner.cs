@@ -8,6 +8,7 @@ namespace DG333.Networking
     /// - Owner ขอยิงผ่าน Secondary Action ของ EntityInputPayload (ปุ่ม K / F / LB)
     /// - ส่งคำสั่ง [Command] ไปยัง Server เพื่อสร้างวัตถุ
     /// - Server ทำการ Instantiate และ NetworkServer.Spawn() กระจายไปยังทุก Client
+    /// - Lab 04: Server ตรวจ Cooldown เองอีกชั้น (ของ Client เป็นแค่ UX) และตอบ [TargetRpc] เมื่อปฏิเสธ
     /// </summary>
     [RequireComponent(typeof(NetworkIdentity))]
     public class UM_PlayerProjectileSpawner : NetworkBehaviour
@@ -28,12 +29,18 @@ namespace DG333.Networking
         [Tooltip("ตำแหน่ง Spawn สัมพัทธ์กับตัวละคร (ด้านหน้าและระดับอก/มือ)")]
         [SerializeField] private Vector3 _spawnOffset = new Vector3(0f, 1.2f, 0.8f);
 
-        private float _nextFireTime;
+        // Lab 04: Server ยอมให้ยิงเร็วกว่า _cooldown เล็กน้อย เผื่อ Network Jitter (คำขอ 2 อันอาจมาถึงชิดกันกว่าตอนกด)
+        private const float ServerCooldownTolerance = 0.8f;
+
+        private float _nextFireTime;          // Client (Owner)
+        private float _serverNextFireTime;    // Server (Lab 04)
         private UM_PlayerNetworkController _player;
+        private UM_PlayerCombat _combat;      // Lab 04: ใช้ส่ง TargetActionRejected
 
         private void Awake()
         {
             _player = GetComponent<UM_PlayerNetworkController>();
+            _combat = GetComponent<UM_PlayerCombat>();
         }
 
         /// <summary>
@@ -58,6 +65,14 @@ namespace DG333.Networking
                 Debug.LogWarning("[UM_PlayerProjectileSpawner] Projectile Prefab is not assigned!");
                 return;
             }
+
+            // Lab 04: Server ตรวจ Cooldown เอง — Client ที่แก้ค่า _cooldown ให้ต่ำลงจะถูกปฏิเสธ
+            if (Time.time < _serverNextFireTime)
+            {
+                if (_combat != null) _combat.TargetActionRejected("Fire is on cooldown");
+                return;
+            }
+            _serverNextFireTime = Time.time + _cooldown * ServerCooldownTolerance;
 
             // ไม่เชื่อตำแหน่ง/ทิศที่ Client ส่งมา: Server คำนวณจาก Transform ของตัวละครเอง
             spawnPosition = transform.position + transform.rotation * _spawnOffset;

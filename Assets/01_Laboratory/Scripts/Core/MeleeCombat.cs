@@ -84,6 +84,16 @@ namespace DG333.Core
             return true;
         }
 
+        /// <summary>ฟัน 3 จังหวะ พร้อมคืนจำนวนเป้าหมายที่โดนและดาเมจ (Lab 04: ใช้ส่ง [TargetRpc] ยืนยันการโจมตี)</summary>
+        public bool TryCleave(Transform self, int attackerIndex, float now, out Vector3 castPosition, out Quaternion castRotation, out int hitCount, out int damage)
+        {
+            bool success = TryCleave(self, attackerIndex, now, out castPosition, out castRotation);
+            hitCount = success ? _hitSet.Count : 0;
+            int lastIdx = _comboStep == 0 ? ComboDamages.Length - 1 : _comboStep - 1;
+            damage = success ? ComboDamages[lastIdx] : 0;
+            return success;
+        }
+
         /// <summary>AoE รอบตัว: คืน true ถ้าใช้ได้ (ผ่าน Cooldown)</summary>
         public bool TryAoe(Transform self, int attackerIndex, float now, out Vector3 castPosition, out Quaternion castRotation)
         {
@@ -109,6 +119,15 @@ namespace DG333.Core
             castPosition = origin;
             castRotation = Quaternion.identity;
             return true;
+        }
+
+        /// <summary>AoE รอบตัว พร้อมคืนจำนวนเป้าหมายที่โดนและดาเมจ (Lab 04: ใช้ส่ง [TargetRpc] ยืนยันการโจมตี)</summary>
+        public bool TryAoe(Transform self, int attackerIndex, float now, out Vector3 castPosition, out Quaternion castRotation, out int hitCount, out int damage)
+        {
+            bool success = TryAoe(self, attackerIndex, now, out castPosition, out castRotation);
+            hitCount = success ? _hitSet.Count : 0;
+            damage = success ? _aoeDamage : 0;
+            return success;
         }
 
         /// <summary>เริ่มรอบใหม่: ล้าง Combo และ Cooldown</summary>

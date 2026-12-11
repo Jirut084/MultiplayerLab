@@ -1,0 +1,93 @@
+using UnityEngine;
+using Mirror;
+using DG333.Core;
+using DG333.Events;
+
+namespace DG333.Networking
+{
+    /// <summary>
+    /// ระบบโจมตีระยะประชิดแบบออนไลน์ (Lab 04 RPC)
+    /// - Owner ส่ง "เจตนา" ด้วย [Command]: Primary (J) = Cleave, Third (L) = AoE (K = ยิงกระสุน อยู่ที่ UM_PlayerProjectileSpawner จาก Lab 03)
+    /// - Server ใช้ MeleeCombat (กติกาเดียวกับ Lab 1) ตัดสิน Cooldown / เป้าหมาย / ดาเมจ
+    /// - [ClientRpc] กระจายการใช้สกิลให้ทุกเครื่องเล่น VFX · [TargetRpc] ตอบกลับเฉพาะผู้โจมตี (ตีโดน / ถูกปฏิเสธ)
+    /// </summary>
+    [RequireComponent(typeof(NetworkIdentity))]
+    public class UM_PlayerCombat : NetworkBehaviour
+    {
+        // สถานะ Cooldown/Combo อยู่บน Server เท่านั้น
+        private readonly MeleeCombat _combat = new MeleeCombat();
+
+        private UM_PlayerNetworkController _player;
+
+        private void Awake()
+        {
+            _player = GetComponent<UM_PlayerNetworkController>();
+        }
+
+        // ---- เรียกจาก Owner (UM_PlayerNetworkController.ProcessInput) ----
+
+        public void RequestPrimary()
+        {
+            if (isLocalPlayer) CmdPrimaryAttack();
+        }
+
+        public void RequestThird()
+        {
+            if (isLocalPlayer) CmdThirdAttack();
+        }
+
+        // ---- Server ----
+
+        [Command]
+        private void CmdPrimaryAttack()
+        {
+            // Server ตัดสิน: ผ่าน Cooldown ไหม และโดนใครบ้าง (MeleeCombat เรียก UM_HitReceiver.ApplyDamage ให้เป้าหมาย)
+            if (!_combat.TryCleave(transform, _player.PlayerIndex, Time.time, out Vector3 pos, out Quaternion rot, out int hitCount, out int damage))
+            {
+                TargetActionRejected("Cleave is on cooldown");
+                return;
+            }
+
+            RpcAbilityCast(MeleeCombat.CleaveAbilityId, pos, rot);
+            if (hitCount > 0) TargetHitConfirmation(hitCount, damage);
+        }
+
+        [Command]
+        private void CmdThirdAttack()
+        {
+            if (!_combat.TryAoe(transform, _player.PlayerIndex, Time.time, out Vector3 pos, out Quaternion rot, out int hitCount, out int damage))
+            {
+                TargetActionRejected("AoE is on cooldown");
+                return;
+            }
+
+            RpcAbilityCast(MeleeCombat.AoeAbilityId, pos, rot);
+            if (hitCount > 0) TargetHitConfirmation(hitCount, damage);
+        }
+
+        // ---- RPC: Server -> Client ----
+
+        [ClientRpc]
+        private void RpcAbilityCast(int abilityId, Vector3 position, Quaternion rotation)
+        {
+            // ส่งแค่ ID + ตำแหน่ง แต่ละเครื่องเลือก VFX เอง (VFXCueManager)
+            GameEvents.OnAbilityCast?.Invoke(_player.PlayerIndex, position, rotation, abilityId);
+        }
+
+        /// <summary>แจ้งเฉพาะผู้โจมตีว่าตีโดน (เรียกจาก Server — UM_NetworkProjectile ก็ใช้)</summary>
+        [TargetRpc]
+        public void TargetHitConfirmation(int hitCount, int damage)
+        {
+            Debug.Log($"<color=yellow>[TargetRpc] Hit confirmed! {hitCount} target(s), {damage} damage each.</color>");
+            GameEvents.OnLocalHitConfirmed?.Invoke(hitCount, damage);
+        }
+
+        /// <summary>แจ้งเฉพาะผู้กดว่า Server ปฏิเสธคำขอ (เรียกจาก Server — UM_PlayerProjectileSpawner ก็ใช้)</summary>
+        [TargetRpc]
+        public void TargetActionRejected(string reason)
+        {
+            Debug.Log($"<color=orange>[TargetRpc] Rejected by Server: {reason}</color>");
+            GameEvents.OnLocalActionRejected?.Invoke(reason);
+        }
+    }
+}

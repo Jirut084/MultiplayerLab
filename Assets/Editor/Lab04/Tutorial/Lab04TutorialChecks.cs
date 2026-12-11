@@ -28,17 +28,17 @@ namespace DG333.Tools.Tutorial
     }
 
     /// <summary>
-    /// ตัวตรวจความคืบหน้าของ Lab 03 — ไม่อ้างอิง Mirror หรือสคริปต์ Networking ตรง ๆ
+    /// ตัวตรวจความคืบหน้าของ Lab 04 — ไม่อ้างอิง Mirror หรือสคริปต์ Networking ตรง ๆ
     /// (ใช้ Reflection และชื่อ Component) เพื่อให้ Editor compile ได้ตั้งแต่ starter ยังไม่มีคลาสเหล่านั้น
     /// </summary>
-    internal static class Lab03Checks
+    internal static class Lab04Checks
     {
         public const string ArenaScenePath = "Assets/01_Laboratory/Scenes/02-UM-Arena-Online.unity";
-        public const string LocalScenePath = "Assets/01_Laboratory/Scenes/01-UM-Arena-Local.unity";
         public const string NetworkingDir = "Assets/01_Laboratory/Scripts/Networking";
+        public const string ScriptsDir = "Assets/01_Laboratory/Scripts";
         public const string PlayerPrefabPath = "Assets/01_Laboratory/Prefabs/Characters/UM_Player.prefab";
         public const string BulletPrefabPath = "Assets/01_Laboratory/Prefabs/Projectiles/UM_Bullet.prefab";
-        public const string NetworkRootName = "=== Network ===";
+        public const string GameManagerName = "GameManager";
         public const string Namespace = "DG333.Networking";
 
         private static PackageInfo[] _packages;
@@ -67,16 +67,18 @@ namespace DG333.Tools.Tutorial
 
         // ---------------- Types / scripts ----------------
 
-        public static Type FindType(string simpleName)
+        /// <summary>หาคลาสจากชื่อเต็ม (namespace.ชื่อ) ในทุก Assembly ที่โหลดอยู่</summary>
+        public static Type FindTypeFull(string fullName)
         {
-            string full = $"{Namespace}.{simpleName}";
             foreach (var asm in UnityEngine.Assemblies.CurrentAssemblies.GetLoadedAssemblies())
             {
-                var t = asm.GetType(full, false);
+                var t = asm.GetType(fullName, false);
                 if (t != null) return t;
             }
             return null;
         }
+
+        public static Type FindType(string simpleName) => FindTypeFull($"{Namespace}.{simpleName}");
 
         /// <summary>ตรวจว่าทุกคลาสที่ระบุถูก compile แล้ว (หลังคัดลอกสคริปต์)</summary>
         public static CheckResult TypesExist(params string[] simpleNames)
@@ -95,28 +97,34 @@ namespace DG333.Tools.Tutorial
             return CheckResult.Fail("ยังไม่พบ: " + string.Join(", ", missing));
         }
 
-        public static CheckResult DeclaredMethod(string typeName, string method, bool isPublic, bool isStatic)
+        public static CheckResult DeclaredMethod(string typeName, string method, bool isPublic, bool isStatic) =>
+            DeclaredMethodOn(FindType(typeName), typeName, method, isPublic, isStatic);
+
+        public static CheckResult DeclaredMethodOn(Type t, string typeName, string method, bool isPublic, bool isStatic)
         {
-            var t = FindType(typeName);
             if (t == null) return CheckResult.Fail($"ยังไม่พบคลาส {typeName}");
 
             var flags = BindingFlags.DeclaredOnly
                         | (isPublic ? BindingFlags.Public : BindingFlags.NonPublic)
                         | (isStatic ? BindingFlags.Static : BindingFlags.Instance);
-            return t.GetMethod(method, flags) != null
-                ? CheckResult.Pass()
-                : CheckResult.Fail($"{typeName} ยังไม่มีเมธอด {method}()");
+            foreach (var m in t.GetMethods(flags))
+            {
+                if (m.Name == method) return CheckResult.Pass();
+            }
+            return CheckResult.Fail($"{typeName} ยังไม่มีเมธอด {method}()");
         }
 
-        public static CheckResult DeclaredField(string typeName, string field)
+        public static CheckResult DeclaredField(string typeName, string field) =>
+            DeclaredFieldOn(FindType(typeName), typeName, field);
+
+        public static CheckResult DeclaredFieldOn(Type t, string typeName, string field)
         {
-            var t = FindType(typeName);
             if (t == null) return CheckResult.Fail($"ยังไม่พบคลาส {typeName}");
 
-            const BindingFlags flags = BindingFlags.DeclaredOnly | BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+            const BindingFlags flags = BindingFlags.DeclaredOnly | BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
             return t.GetField(field, flags) != null
                 ? CheckResult.Pass()
-                : CheckResult.Fail($"{typeName} ยังไม่มี field {field}");
+                : CheckResult.Fail($"{typeName} ยังไม่มี {field}");
         }
 
         // ---------------- Scene helpers ----------------
@@ -172,8 +180,6 @@ namespace DG333.Tools.Tutorial
             return prop.objectReferenceValue != null;
         }
 
-        public static SerializedObject Serialize(Component c) => new SerializedObject(c);
-
         // ---------------- Step-specific checks ----------------
 
         public static CheckResult MirrorInstalled()
@@ -201,98 +207,87 @@ namespace DG333.Tools.Tutorial
                 : CheckResult.Unknown("ฉากนี้ยังไม่ได้เปิดอยู่ (ขั้นตอนต่อไปที่ตรวจในฉากต้องเปิดไว้)");
         }
 
-        public static CheckResult Lab02BaseReady()
+        /// <summary>ระบบยิงกระสุนของ Lab 03 ครบ (สคริปต์ + Spawner บน Player)</summary>
+        public static CheckResult Lab03BaseReady()
         {
-            var types = TypesExist("UM_NetworkManager", "UM_ConnectionProvider", "UM_ConnectionUI", "UM_PlayerNetworkController");
-            if (types.Status != CheckStatus.Pass) return CheckResult.Fail(types.Detail + " — ทำ Lab 02 ให้เสร็จก่อน หรือใช้โปรเจกต์ starter ของ Lab 03");
+            var types = TypesExist("UM_NetworkManager", "UM_PlayerNetworkController", "UM_NetworkProjectile", "UM_PlayerProjectileSpawner");
+            if (types.Status != CheckStatus.Pass) return CheckResult.Fail(types.Detail + " — ทำ Lab 03 ให้เสร็จก่อน หรือใช้โปรเจกต์ starter ของ Lab 04");
 
-            if (AssetDatabase.LoadAssetAtPath<GameObject>(PlayerPrefabPath) == null) return CheckResult.Fail("ไม่พบ UM_Player.prefab");
-            if (AssetDatabase.LoadAssetAtPath<GameObject>(BulletPrefabPath) == null)
+            var player = AssetDatabase.LoadAssetAtPath<GameObject>(PlayerPrefabPath);
+            if (player == null) return CheckResult.Fail("ไม่พบ UM_Player.prefab");
+            if (GetByTypeName(player, "UM_PlayerProjectileSpawner") == null)
             {
-                return CheckResult.Fail("ไม่พบ UM_Bullet.prefab — Import DG333_Lab03_Starter.unitypackage");
+                return CheckResult.Fail("UM_Player ยังไม่มี UM_PlayerProjectileSpawner (Lab 03 หัวข้อ 2.3)");
             }
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(BulletPrefabPath) == null) return CheckResult.Fail("ไม่พบ UM_Bullet.prefab");
             return CheckResult.Pass();
         }
 
-        public static CheckResult BulletPrefabSetup()
-        {
-            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(BulletPrefabPath);
-            if (prefab == null) return CheckResult.Fail("ไม่พบ UM_Bullet.prefab");
-
-            string missing = MissingComponents(prefab, "NetworkIdentity", "NetworkTransformReliable", "UM_NetworkProjectile");
-            if (missing.Length > 0) return CheckResult.Fail("Prefab ยังขาด Component: " + missing);
-
-            var problems = new List<string>();
-
-            using (var so = Serialize(GetByTypeName(prefab, "NetworkTransformReliable")))
-            {
-                var dir = so.FindProperty("syncDirection");
-                // SyncDirection: 0 = ServerToClient, 1 = ClientToServer
-                if (dir != null && dir.propertyType == SerializedPropertyType.Enum && dir.enumValueIndex != 0)
-                {
-                    problems.Add("NetworkTransformReliable: Sync Direction ต้องเป็น Server To Client (Server เป็นเจ้าของกระสุน)");
-                }
-            }
-
-            var col = prefab.GetComponent<Collider>();
-            if (col == null) problems.Add("ไม่พบ Collider");
-            else if (!col.isTrigger) problems.Add("Collider ต้องติ๊ก Is Trigger");
-
-            var rb = prefab.GetComponent<Rigidbody>();
-            if (rb != null && !rb.isKinematic) problems.Add("Rigidbody ต้องติ๊ก Is Kinematic (Server เลื่อนตำแหน่งเองใน Update)");
-
-            return problems.Count == 0 ? CheckResult.Pass() : CheckResult.Fail(string.Join("\n", problems));
-        }
-
-        public static CheckResult BulletRegistered()
-        {
-            var gate = RequireArena();
-            if (gate.HasValue) return gate.Value;
-
-            var manager = GetByTypeName(FindInScene("NetworkManager"), "UM_NetworkManager");
-            if (manager == null) return CheckResult.Fail("ไม่พบ UM_NetworkManager บนวัตถุ NetworkManager ในฉาก");
-
-            using var so = Serialize(manager);
-            var list = so.FindProperty("spawnPrefabs");
-            if (list == null || !list.isArray) return CheckResult.Unknown("ตรวจ Registered Spawnable Prefabs ไม่ได้");
-
-            for (int i = 0; i < list.arraySize; i++)
-            {
-                var item = list.GetArrayElementAtIndex(i).objectReferenceValue;
-                if (item != null && AssetDatabase.GetAssetPath(item) == BulletPrefabPath) return CheckResult.Pass();
-            }
-            return CheckResult.Fail("Registered Spawnable Prefabs ยังไม่มี UM_Bullet");
-        }
-
-        public static CheckResult PlayerSpawnerSetup()
+        public static CheckResult PlayerCombatComponents()
         {
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PlayerPrefabPath);
             if (prefab == null) return CheckResult.Fail("ไม่พบ UM_Player.prefab");
 
-            var spawner = GetByTypeName(prefab, "UM_PlayerProjectileSpawner");
-            if (spawner == null) return CheckResult.Fail("UM_Player ยังไม่มี Component UM_PlayerProjectileSpawner");
-
-            using var so = Serialize(spawner);
-            var proj = so.FindProperty("_projectilePrefab");
-            if (proj == null) return CheckResult.Unknown("ไม่พบช่อง Projectile Prefab");
-            if (proj.objectReferenceValue == null) return CheckResult.Fail("ช่อง Projectile Prefab ยังว่าง (ลาก UM_Bullet ใส่)");
-            return AssetDatabase.GetAssetPath(proj.objectReferenceValue) == BulletPrefabPath
+            string missing = MissingComponents(prefab, "UM_HitReceiver", "UM_PlayerCombat");
+            return missing.Length == 0
                 ? CheckResult.Pass()
-                : CheckResult.Fail("Projectile Prefab ต้องเป็น UM_Bullet");
+                : CheckResult.Fail("UM_Player ยังขาด Component: " + missing);
         }
 
-        public static CheckResult BulletVfxAssigned()
+        public static CheckResult VfxCueManagerInScene()
         {
-            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(BulletPrefabPath);
-            var projectile = GetByTypeName(prefab, "UM_NetworkProjectile");
-            if (projectile == null) return CheckResult.Fail("UM_Bullet ยังไม่มี UM_NetworkProjectile (ทำ 1.2 ก่อน)");
+            var gate = RequireArena();
+            if (gate.HasValue) return gate.Value;
 
-            return IsReferenceAssigned(projectile, "_impactVfxPrefab") switch
+            var gm = FindInScene(GameManagerName);
+            if (gm == null) return CheckResult.Fail("ไม่พบวัตถุ GameManager ในฉาก");
+
+            var cue = GetByTypeName(gm, "VFXCueManager");
+            if (cue == null) return CheckResult.Fail("GameManager ยังไม่มี Component VFXCueManager");
+
+            var empty = new List<string>();
+            foreach (var (prop, label) in new[]
+                     {
+                         ("_cleaveSlashVfxPrefab", "Cleave Slash Vfx Prefab"),
+                         ("_aoeBurstVfxPrefab", "Aoe Burst Vfx Prefab"),
+                         ("_hitImpactVfxPrefab", "Hit Impact Vfx Prefab"),
+                     })
             {
-                true => CheckResult.Pass(),
-                false => CheckResult.Fail("ช่อง Impact Vfx Prefab ยังว่าง (ลาก VFX_HitExplosion ใส่)"),
-                null => CheckResult.Fail("UM_NetworkProjectile ยังไม่มี field _impactVfxPrefab (ทำ 3.1 ก่อน)"),
-            };
+                if (IsReferenceAssigned(cue, prop) == false) empty.Add(label);
+            }
+            return empty.Count == 0
+                ? CheckResult.Pass()
+                : CheckResult.Fail("VFXCueManager ยังว่าง: " + string.Join(", ", empty));
+        }
+
+        /// <summary>GameEvents มี Event ของ TargetRpc ครบ 3 ตัว (Lab Sheet 3.1)</summary>
+        public static CheckResult LocalEventsAdded()
+        {
+            var t = FindTypeFull("DG333.Events.GameEvents");
+            foreach (var f in new[] { "OnLocalPlayerDamaged", "OnLocalHitConfirmed", "OnLocalActionRejected" })
+            {
+                var r = DeclaredFieldOn(t, "GameEvents", f);
+                if (r.Status != CheckStatus.Pass) return r;
+            }
+            return CheckResult.Pass();
+        }
+
+        /// <summary>MeleeCombat มี overload TryCleave/TryAoe ที่คืน hitCount และ damage (7 พารามิเตอร์)</summary>
+        public static CheckResult MeleeOverloadsAdded()
+        {
+            var t = FindTypeFull("DG333.Core.MeleeCombat");
+            if (t == null) return CheckResult.Fail("ไม่พบคลาส MeleeCombat");
+
+            foreach (var name in new[] { "TryCleave", "TryAoe" })
+            {
+                bool found = false;
+                foreach (var m in t.GetMethods(BindingFlags.Public | BindingFlags.Instance))
+                {
+                    if (m.Name == name && m.GetParameters().Length == 7) found = true;
+                }
+                if (!found) return CheckResult.Fail($"MeleeCombat ยังไม่มี {name}(… out int hitCount, out int damage)");
+            }
+            return CheckResult.Pass();
         }
     }
 }

@@ -10,6 +10,7 @@ namespace DG333.Networking
     /// - Server เป็นผู้ควบคุมการเคลื่อนที่ การชน และการทำลายวัตถุ (Server-Authoritative)
     /// - ซิงค์ตำแหน่งไปยังทุกเครื่องผ่าน NetworkTransform
     /// - เมื่อชนเป้าหมายหรือหมดเวลา Server จะสั่ง NetworkServer.Destroy()
+    /// - Lab 04: ชนสิ่งที่รับการโจมตีได้ (IDamageable) -> Server ส่งดาเมจ และยืนยันกับผู้ยิงด้วย [TargetRpc]
     /// </summary>
     [RequireComponent(typeof(NetworkIdentity))]
     public class UM_NetworkProjectile : NetworkBehaviour
@@ -23,6 +24,9 @@ namespace DG333.Networking
 
         [Tooltip("ระยะทางสูงสุดที่กระสุนจะพุ่งไปได้ (ระยะสั้น เช่น 8-10 เมตร) ก่อนทำลายตัวเอง")]
         [SerializeField] private float _maxDistance = 8.5f;
+
+        [Tooltip("ดาเมจเมื่อชนผู้เล่นอื่น (Lab 04)")]
+        [SerializeField] private int _damage = 25;
 
         [Tooltip("VFX เมื่อกระสุนระเบิด/ชน หรือหมดระยะ")]
         [SerializeField] private GameObject _impactVfxPrefab;
@@ -86,7 +90,28 @@ namespace DG333.Networking
             var player = other.GetComponentInParent<UM_PlayerNetworkController>();
             if (player != null && player.PlayerIndex == _ownerPlayerIndex && _ownerPlayerIndex >= 0) return;
 
+            // Lab 04: ชนสิ่งที่รับการโจมตีได้ -> Server ส่งดาเมจ แล้วยืนยันกับผู้ยิงคนเดียว
+            var target = other.GetComponentInParent<IDamageable>();
+            if (target != null)
+            {
+                target.ApplyDamage(new DamageData(_ownerPlayerIndex, _damage, transform.position, -_direction, DamageType.Magic));
+
+                UM_PlayerCombat ownerCombat = FindOwnerCombat();
+                if (ownerCombat != null) ownerCombat.TargetHitConfirmation(1, _damage);
+            }
+
             ExplodeAndDestroy();
+        }
+
+        /// <summary>Server: หา UM_PlayerCombat ของผู้ยิงจาก playerIndex (ใช้ส่ง [TargetRpc] กลับไปหาผู้ยิง)</summary>
+        [Server]
+        private UM_PlayerCombat FindOwnerCombat()
+        {
+            foreach (var p in UM_PlayerNetworkController.ServerPlayers)
+            {
+                if (p != null && p.PlayerIndex == _ownerPlayerIndex) return p.GetComponent<UM_PlayerCombat>();
+            }
+            return null;
         }
 
         [Server]

@@ -6,13 +6,13 @@ using UnityEngine;
 namespace DG333.Tools.Tutorial
 {
     /// <summary>
-    /// หน้าต่าง Tutorial ของ Lab 03: แสดงขั้นตอนตามลำดับ Module พร้อมตรวจผลอัตโนมัติจากโปรเจกต์/ฉาก/Prefab ที่เปิดอยู่
+    /// หน้าต่าง Tutorial ของ Lab 04: แสดงขั้นตอนตามลำดับ Module พร้อมตรวจผลอัตโนมัติจากโปรเจกต์/ฉาก/Prefab ที่เปิดอยู่
     /// ไม่แก้ไข Asset ใด ๆ ยกเว้นปุ่ม "สร้างไฟล์ ..." ที่สร้างสคริปต์เปล่า (ไม่เขียนทับของเดิม)
-    /// เมนู: DG333 > Lab 03 Tutorial
+    /// เมนู: DG333 > Lab 04 Tutorial
     /// </summary>
-    public class Lab03TutorialWindow : EditorWindow
+    public class Lab04TutorialWindow : EditorWindow
     {
-        private const string PrefKeyPrefix = "DG333.Lab03Tutorial.";
+        private const string PrefKeyPrefix = "DG333.Lab04Tutorial.";
 
         private static readonly Color PassColor = new Color(0.30f, 0.69f, 0.31f);
         private static readonly Color FailColor = new Color(0.90f, 0.35f, 0.25f);
@@ -26,17 +26,17 @@ namespace DG333.Tools.Tutorial
         private Vector2 _scroll;
         private GUIStyle _bodyStyle, _detailStyle;
 
-        [MenuItem("DG333/Lab 03 Tutorial", priority = 1)]
+        [MenuItem("DG333/Lab 04 Tutorial", priority = 1)]
         private static void Open()
         {
-            var window = GetWindow<Lab03TutorialWindow>("Lab 03 Tutorial");
+            var window = GetWindow<Lab04TutorialWindow>("Lab 04 Tutorial");
             window.minSize = new Vector2(420f, 480f);
             window.Show();
         }
 
         private void OnEnable()
         {
-            _steps = Lab03TutorialSteps.Build();
+            _steps = Lab04TutorialSteps.Build();
             _dirty = true;
 
             EditorApplication.hierarchyChanged += MarkDirty;
@@ -68,7 +68,7 @@ namespace DG333.Tools.Tutorial
 
         private void Evaluate()
         {
-            Lab03Checks.ClearCache();
+            Lab04Checks.ClearCache();
             _results.Clear();
             _current = null;
 
@@ -115,7 +115,7 @@ namespace DG333.Tools.Tutorial
             DrawHeader();
 
             _scroll = EditorGUILayout.BeginScrollView(_scroll);
-            foreach (var module in Lab03TutorialSteps.ModuleOrder)
+            foreach (var module in Lab04TutorialSteps.ModuleOrder)
             {
                 DrawModule(module);
             }
@@ -125,7 +125,7 @@ namespace DG333.Tools.Tutorial
         private void DrawHeader()
         {
             GUILayout.Space(4f);
-            GUILayout.Label("Lab 03 — Network Object Spawning (Projectile)", EditorStyles.boldLabel);
+            GUILayout.Label("Lab 04 — Remote Procedure Calls (Command · ClientRpc · TargetRpc)", EditorStyles.boldLabel);
 
             int total = 0, done = 0;
             foreach (var step in _steps)
@@ -149,10 +149,10 @@ namespace DG333.Tools.Tutorial
         private void DrawModule(string module)
         {
             var prev = GUI.color;
-            GUI.color = Lab03TutorialSteps.ModuleColor(module);
+            GUI.color = Lab04TutorialSteps.ModuleColor(module);
             GUILayout.BeginVertical(EditorStyles.helpBox);
             GUI.color = prev;
-            GUILayout.Label(Lab03TutorialSteps.ModuleTitle(module), EditorStyles.boldLabel);
+            GUILayout.Label(Lab04TutorialSteps.ModuleTitle(module), EditorStyles.boldLabel);
             GUILayout.EndVertical();
 
             foreach (var step in _steps)
