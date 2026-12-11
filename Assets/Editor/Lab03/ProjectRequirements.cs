@@ -11,36 +11,34 @@ namespace DG333.Tools
     [CreateAssetMenu(fileName = "Project-Readme", menuName = "DG333/Project Requirements")]
     public class ProjectRequirements : ScriptableObject
     {
-        [SerializeField] private string _title = "Lab 00 — UMPrototype";
+        [SerializeField] private string _title = "Lab 03 — UMSpawn";
         [SerializeField, TextArea(2, 6)] private string _description =
-            "Master Prototype: ระบบเล่นพื้นฐานจาก lab_01 (Local Multiplayer) ปรับเป็น Network Multiplayer ด้วย Mirror\n" +
-            "ตรวจสถานะด้านล่างและทำตามขั้นตอนใน README.md ก่อนเริ่ม Lab 02";
+            "Network Object Spawning: Client ขอยิงด้วย [Command] → Server สร้างกระสุนด้วย NetworkServer.Spawn → ทำลายด้วย NetworkServer.Destroy\n" +
+            "ต่อยอดจากโปรเจกต์ Lab 02 ที่ทำเสร็จแล้ว — ตรวจสถานะด้านล่างให้เป็น ✔ ทั้งหมด แล้วเปิด DG333 > Lab 03 Tutorial";
         [SerializeField] private string _expectedUnityVersion = "6000.6.10f1";
         [SerializeField] private PackageRequirement[] _packages =
         {
             new PackageRequirement("com.mirrornetworking.mirror", "Mirror Networking", "96.6.4", true,
                 "Network Framework: NetworkManager, SyncVar, Command/Rpc, KCP Transport (ติดตั้งผ่าน OpenUPM Scoped Registry)",
                 "โปรเจคคอมไพล์ไม่ผ่านทั้งหมด", "https://openupm.com/packages/com.mirrornetworking.mirror/"),
-            new PackageRequirement("com.unity.render-pipelines.universal", "Universal RP", "17.0.3", true,
+            new PackageRequirement("com.unity.render-pipelines.universal", "Universal RP", "17.6.0", true,
                 "Shader ของ Starter Assets และ VFX", "วัตถุเป็นสีชมพู", ""),
             new PackageRequirement("com.unity.inputsystem", "Input System", "1.20.1", true,
                 "รับ Input (เมาส์ คีย์บอร์ด Gamepad) และ Starter Assets", "ตัวละครควบคุมไม่ได้", ""),
-            new PackageRequirement("com.unity.cinemachine", "Cinemachine", "3.1.7", true,
+            new PackageRequirement("com.unity.cinemachine", "Cinemachine", "6.6.0", true,
                 "กล้องไอโซเมตริก + Target Group ครอบผู้เล่นทุกคน", "ไม่มีกล้องตามผู้เล่น", ""),
-            new PackageRequirement("com.unity.ugui", "Unity UI", "2.0.0", true,
-                "HUD แถบเลือด/Stamina, ผลรอบ, หน้า Connect", "ไม่มี UI", ""),
+            new PackageRequirement("com.unity.ugui", "Unity UI", "2.6.0", true,
+                "HUD แถบเลือด/Stamina, TextMeshPro และหน้า Connect", "ไม่มี UI", ""),
             new PackageRequirement("com.unity.ai.navigation", "AI Navigation", "2.0.16", true,
                 "NavMesh สำหรับ AI Bot (UM_NetworkAIAgent)", "บอทเดินไม่ได้", ""),
             new PackageRequirement("com.unity.multiplayer.playmode", "Multiplayer Play Mode", "3.0.0", false,
                 "ทดสอบหลายผู้เล่นใน Editor เดียว", "ต้อง Build ทดสอบแทน", ""),
-            new PackageRequirement("com.unity.textmeshpro", "TextMeshPro", "3.0.9", false,
-                "ใช้เฉพาะ UM_LobbyUI — ต้อง Import TMP Essential Resources ก่อนใช้ (Window > TextMeshPro)", "ไม่กระทบการเล่นหลัก", ""),
         };
         [SerializeField, TextArea(1, 3)] private string[] _steps =
         {
-            "เปิดโปรเจกต์ด้วย Unity 6000.6.10f1 และตรวจฉาก Local",
-            "ติดตั้ง Mirror 96.6.4 และเพิ่ม OpenUPM registry ตาม README.md",
-            "เลือกเปิดฉากทดสอบ: 01 Local (เครื่องเดียว), 02 Online (PvP), หรือ 03 Base Defense (Co-op ป้องกันฐาน)",
+            "เปิดโปรเจกต์ Lab 02 ที่ทำเสร็จแล้ว (หรือโปรเจกต์ starter ของ Lab 03) ด้วย Unity ตามเวอร์ชันที่กำหนด แล้วรอ Compile จนเสร็จ",
+            "ถ้าเริ่มจากโปรเจกต์ Lab 02 ของตัวเอง: Import DG333_Lab03_Starter.unitypackage (ได้ UM_Bullet.prefab และโฟลเดอร์ Networking/Combat)",
+            "เปิดฉาก 02-UM-Arena-Online แล้วทำตามขั้นใน DG333 > Lab 03 Tutorial (M1 → M2 → M3)",
             "ทดสอบหลายผู้เล่น: Window > Multiplayer > Multiplayer Play Mode เพิ่ม Virtual Player → Host ที่หน้าต่างหลัก, Join ที่ Virtual Player",
         };
 

@@ -4,6 +4,10 @@ using DG333.Core;
 
 namespace DG333.Networking
 {
+    /// <summary>
+    /// Adapter เชื่อมโยง Base_NetworkProvider ของ Core Architecture เข้ากับ Mirror NetworkManager
+    /// รองรับทั้งโหมด Host, Dedicated Server, Client และ Virtual Players (MPM)
+    /// </summary>
     public class UM_ConnectionProvider : Base_NetworkProvider, IConnectionControl
     {
         [Header("Connection Settings")]
@@ -12,11 +16,9 @@ namespace DG333.Networking
 
         private UM_NetworkManager _manager;
 
-        public override string CurrentRoomName => NetworkManager.singleton != null && NetworkServer.active
-            ? "Mirror_HostRoom"
+        public override string CurrentRoomName => NetworkManager.singleton != null && NetworkServer.active 
+            ? "Mirror_HostRoom" 
             : "Mirror_ClientSession";
-
-        public ushort ServerPort => _serverPort;
 
         private void Start()
         {
@@ -29,6 +31,7 @@ namespace DG333.Networking
 
             ApplyPortToTransport();
 
+            // ตรวจสอบว่า Network เชื่อมต่ออยู่แล้วหรือไม่ (เช่น ตอนโหลดหรือเปลี่ยนข้ามฉากเข้าสู่ Arena)
             if (NetworkServer.active || NetworkClient.isConnected)
             {
                 UpdateState(NetworkConnectionState.InRoom);
@@ -61,20 +64,6 @@ namespace DG333.Networking
             }
         }
 
-        public override void CreateRoom()
-        {
-            if (NetworkServer.active) return;
-
-            ApplyPortToTransport();
-            UpdateState(NetworkConnectionState.Connecting);
-            if (NetworkManager.singleton != null)
-            {
-                NetworkManager.singleton.StartHost();
-                UpdateState(NetworkConnectionState.InRoom);
-                NotifyReadyToSpawn();
-            }
-        }
-
         public override void Disconnect()
         {
             if (NetworkManager.singleton == null) return;
@@ -95,10 +84,38 @@ namespace DG333.Networking
             UpdateState(NetworkConnectionState.Offline);
         }
 
-        public override void JoinLobby() { UpdateState(NetworkConnectionState.InLobby); }
-        public override void JoinRandomRoom() { Connect(); }
-        public override void SpawnGameplayObjects() { Debug.Log("[UM_ConnectionProvider] Gameplay objects spawned via Mirror NetworkServer."); }
+        public override void CreateRoom()
+        {
+            if (NetworkServer.active) return;
 
+            ApplyPortToTransport();
+            UpdateState(NetworkConnectionState.Connecting);
+            if (NetworkManager.singleton != null)
+            {
+                NetworkManager.singleton.StartHost();
+                UpdateState(NetworkConnectionState.InRoom);
+                NotifyReadyToSpawn();
+            }
+        }
+
+        public override void JoinLobby()
+        {
+            UpdateState(NetworkConnectionState.InLobby);
+        }
+
+        public override void JoinRandomRoom()
+        {
+            Connect();
+        }
+
+        public override void SpawnGameplayObjects()
+        {
+            Debug.Log("[UM_ConnectionProvider] Gameplay objects spawned via Mirror NetworkServer.");
+        }
+
+        public ushort ServerPort => _serverPort;
+
+        // ---- IConnectionControl: ให้ UI สั่งเชื่อมต่อโดยไม่รู้จัก NetworkManager ----
         public event System.Action<NetworkConnectionState> StateChanged
         {
             add => OnStateChanged += value;

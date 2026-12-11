@@ -14,6 +14,14 @@ namespace DG333.Tools
     [CustomEditor(typeof(ProjectRequirements))]
     public class ProjectRequirementsEditor : UnityEditor.Editor
     {
+        // เมนูของ UM_SetupLab03.cs (ไฟล์นี้ไม่อยู่ใน starter — ปุ่มจะปิดเมื่อไม่พบ)
+        private const string SetupLabTypeName = "DG333.EditorTools.UM_SetupLab03, Assembly-CSharp-Editor";
+        private static readonly (string label, string menu)[] LabSetupMenus =
+        {
+            ("M1 - Networked Bullet Prefab", "DG333/Lab 03/M1 - Networked Bullet Prefab"),
+            ("M2 - Projectile Spawner on Player", "DG333/Lab 03/M2 - Projectile Spawner on Player"),
+            ("M3 - Impact VFX", "DG333/Lab 03/M3 - Impact VFX"),
+        };
         private const string LocalScenePath = "Assets/01_Laboratory/Scenes/01-UM-Arena-Local.unity";
         private const string ArenaScenePath = "Assets/01_Laboratory/Scenes/02-UM-Arena-Online.unity";
         private const string BaseDefenseScenePath = "Assets/01_Laboratory/Scenes/03-UM-BaseDefense.unity";
@@ -126,7 +134,7 @@ namespace DG333.Tools
         private void DrawPackages(ProjectRequirements req)
         {
             GUILayout.Label("Unity Package", _headingStyle);
-            GUILayout.Label("ติดตั้ง Mirror และ MPM ตาม README.md หลังเปิด starter ครั้งแรก", EditorStyles.wordWrappedMiniLabel);
+            GUILayout.Label("ติดตั้งอัตโนมัติจาก Packages/manifest.json ตอนเปิดโปรเจค — ไม่ต้องดาวน์โหลดเอง", EditorStyles.wordWrappedMiniLabel);
 
             foreach (var p in req.Packages)
             {
@@ -215,6 +223,25 @@ namespace DG333.Tools
                 GUILayout.Label($"{i + 1}. {req.Steps[i]}", _bodyStyle);
             }
 
+            GUILayout.Space(6f);
+            EditorGUILayout.LabelField("ตัวช่วยประกอบฉาก Lab 03 (กดหลังเขียนสคริปต์ของ Module นั้นเสร็จ):", EditorStyles.boldLabel);
+            bool hasSetupTools = System.Type.GetType(SetupLabTypeName) != null;
+            if (!hasSetupTools)
+            {
+                EditorGUILayout.HelpBox("ไม่พบเครื่องมือ Setup ในโปรเจกต์นี้ — ตั้งค่าในฉากตาม lab sheet (ถ้าทำไม่ทัน ผู้สอนจะแจกชุด Completed ให้)", MessageType.Info);
+            }
+            using (new EditorGUI.DisabledScope(!hasSetupTools))
+            {
+                foreach (var (label, menu) in LabSetupMenus)
+                {
+                    if (GUILayout.Button(label, GUILayout.Height(26f)))
+                    {
+                        EditorApplication.ExecuteMenuItem(menu);
+                    }
+                }
+            }
+
+            GUILayout.Space(4f);
             EditorGUILayout.LabelField("เปิดฉากทดสอบ:", EditorStyles.boldLabel);
             GUILayout.BeginHorizontal();
 

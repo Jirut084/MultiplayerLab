@@ -12,12 +12,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c891583233e6c464a9c0dd09df294f1d, type: 3}
   m_Name: Project-Readme
   m_EditorClassIdentifier: Assembly-CSharp-Editor::DG333.Tools.ProjectRequirements
-  _title: "Lab 02 — UMBasicCom"
-  _description: "Week 2 : Mirror Basic Connection & NetworkManager
-Mirror การเชื่อมต่อพื้นฐานและจัดการ NetworkManager
-Starter มีระบบ Local จาก Lab 01 แต่ยังไม่มี Mirror, MPM, OpenUPM registry หรือ Network components
-ติดตั้ง Mirror 96.6.4 ตาม README.md แล้วเพิ่ม Network components ในฉาก Online
-ตรวจสถานะด้านล่างและทำตามขั้นตอนใน README.md ก่อนเริ่ม Lab 02"
+  _title: "Lab 04 — UMRpc"
+  _description: "Week 4 : Remote Procedure Calls
+Client ขอโจมตีด้วย [Command] → Server ตัดสิน → [ClientRpc] แจ้งทุกเครื่อง / [TargetRpc] แจ้งเฉพาะคน
+ต่อยอดจากโปรเจกต์ Lab 03 — ตรวจสถานะด้านล่างให้เป็น ✔ ทั้งหมด แล้วเปิด DG333 > Lab 04 Tutorial"
   _expectedUnityVersion: 6000.6.10f1
   _packages:
   - _packageId: com.mirrornetworking.mirror
@@ -31,7 +29,7 @@ Starter มีระบบ Local จาก Lab 01 แต่ยังไม่ม
     _url: https://openupm.com/packages/com.mirrornetworking.mirror/
   - _packageId: com.unity.render-pipelines.universal
     _displayName: Universal RP
-    _expectedVersion: 17.0.3
+    _expectedVersion: 17.6.0
     _required: 1
     _purpose: "Shader \u0E02\u0E2D\u0E07 Starter Assets \u0E41\u0E25\u0E30 VFX"
     _ifMissing: "\u0E27\u0E31\u0E15\u0E16\u0E38\u0E40\u0E1B\u0E47\u0E19\u0E2A\u0E35\u0E0A\u0E21\u0E1E\u0E39"
@@ -46,7 +44,7 @@ Starter มีระบบ Local จาก Lab 01 แต่ยังไม่ม
     _url: 
   - _packageId: com.unity.cinemachine
     _displayName: Cinemachine
-    _expectedVersion: 3.1.7
+    _expectedVersion: 6.6.0
     _required: 1
     _purpose: "\u0E01\u0E25\u0E49\u0E2D\u0E07\u0E44\u0E2D\u0E42\u0E0B\u0E40\u0E21\u0E15\u0E23\u0E34\u0E01
       + Target Group \u0E04\u0E23\u0E2D\u0E1A\u0E1C\u0E39\u0E49\u0E40\u0E25\u0E48\u0E19\u0E17\u0E38\u0E01\u0E04\u0E19"
@@ -54,7 +52,7 @@ Starter มีระบบ Local จาก Lab 01 แต่ยังไม่ม
     _url: 
   - _packageId: com.unity.ugui
     _displayName: Unity UI
-    _expectedVersion: 2.0.0
+    _expectedVersion: 2.6.0
     _required: 1
     _purpose: "HUD \u0E41\u0E16\u0E1A\u0E40\u0E25\u0E37\u0E2D\u0E14/Stamina, \u0E1C\u0E25\u0E23\u0E2D\u0E1A,
       \u0E2B\u0E19\u0E49\u0E32 Connect"
@@ -75,19 +73,8 @@ Starter มีระบบ Local จาก Lab 01 แต่ยังไม่ม
       Editor \u0E40\u0E14\u0E35\u0E22\u0E27"
     _ifMissing: "\u0E15\u0E49\u0E2D\u0E07 Build \u0E17\u0E14\u0E2A\u0E2D\u0E1A\u0E41\u0E17\u0E19"
     _url: 
-  - _packageId: com.unity.textmeshpro
-    _displayName: TextMeshPro
-    _expectedVersion: 3.0.9
-    _required: 0
-    _purpose: "\u0E43\u0E0A\u0E49\u0E40\u0E09\u0E1E\u0E32\u0E30 UM_LobbyUI \u2014
-      \u0E15\u0E49\u0E2D\u0E07 Import TMP Essential Resources \u0E01\u0E48\u0E2D\u0E19\u0E43\u0E0A\u0E49
-      (Window > TextMeshPro)"
-    _ifMissing: "\u0E44\u0E21\u0E48\u0E01\u0E23\u0E30\u0E17\u0E1A\u0E01\u0E32\u0E23\u0E40\u0E25\u0E48\u0E19\u0E2B\u0E25\u0E31\u0E01"
-    _url: 
   _steps:
-  - "เปิดโปรเจกต์ด้วย Unity 6000.6.10f1 และตรวจว่า 01-UM-Arena-Local ใช้งานได้"
-  - "ติดตั้ง Mirror 96.6.4 และ OpenUPM registry ตาม README.md"
-  - "เพิ่ม MPM 3.0.0 เมื่อใช้ Virtual Players แล้วติดตั้ง Network components ในฉาก Online"
-  - "เลือกเปิดฉากทดสอบ: 01 Local (เครื่องเดียว), 02 Online (PvPvE), หรือ 03 Base Defense (Co-op ป้องกันฐาน)"
+  - "เปิดโปรเจกต์ Lab 03 ที่ทำเสร็จแล้ว (หรือโปรเจกต์ starter ของ Lab 04) ด้วย Unity ตามเวอร์ชันที่กำหนด แล้วรอ Compile จนเสร็จ"
+  - "ถ้าเริ่มจากโปรเจกต์ Lab 03 ของตัวเอง: Import DG333_Lab04_Starter.unitypackage (ได้หน้าต่าง DG333 > Lab 04 Tutorial)"
+  - "เปิดฉาก 02-UM-Arena-Online แล้วทำตามขั้นใน DG333 > Lab 04 Tutorial (M1 → M2 → M3)"
   - "ทดสอบหลายผู้เล่น: Window > Multiplayer > Multiplayer Play Mode เพิ่ม Virtual Player → Host ที่หน้าต่างหลัก, Join ที่ Virtual Player"
-

@@ -54,7 +54,7 @@ namespace DG333.InputDrivers
 
         private void Update()
         {
-            if (_controllable == null || !Application.isFocused) return;
+            if (_controllable == null) return;
 
             var payload = new EntityInputPayload { Tick = _tickCounter++ };
 

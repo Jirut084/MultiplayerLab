@@ -154,20 +154,6 @@ namespace DG333.Entities
             }
         }
 
-        public bool Heal(int amount)
-        {
-            if (IsDead || amount <= 0 || _health >= _maxHealth) return false;
-            int prev = _health;
-            _health = Mathf.Min(_maxHealth, _health + amount);
-            int healed = _health - prev;
-            if (healed > 0)
-            {
-                GameEvents.OnPlayerHealthChanged?.Invoke(_playerIndex, _health, _maxHealth);
-                return true;
-            }
-            return false;
-        }
-
         /// <summary>เริ่มรอบใหม่: คืน HP/Stamina ล้าง Combo และวางที่จุดเกิด</summary>
         public void ResetForRound(Vector3 position, Quaternion rotation)
         {

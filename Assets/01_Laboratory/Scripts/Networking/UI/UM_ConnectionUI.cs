@@ -4,9 +4,14 @@ using DG333.Core;
 
 namespace DG333.Networking
 {
+    /// <summary>
+    /// หน้าต่างควบคุมการเชื่อมต่อ (Lab 02 Connection UI) — View ล้วน ไม่รู้จัก Mirror
+    /// สั่งงานผ่าน IConnectionControl (UM_ConnectionProvider เป็นผู้ implement)
+    /// </summary>
     public class UM_ConnectionUI : MonoBehaviour
     {
         [Header("Connection Control")]
+        [Tooltip("Component ที่ implement IConnectionControl (เช่น UM_ConnectionProvider) — ว่างไว้เพื่อให้ค้นหาในฉากอัตโนมัติ")]
         [SerializeField] private MonoBehaviour _provider;
 
         [Header("UI Components")]
@@ -69,6 +74,7 @@ namespace DG333.Networking
 
         private void Update()
         {
+            // ตรวจสอบสถานะการเชื่อมต่ออย่างสม่ำเสมอ เพื่อปิด UI ลงอัตโนมัติเมื่อเปลี่ยนสถานะหรือกำลังเล่นเกม
             CheckConnectionAndSceneState();
         }
 
@@ -76,11 +82,13 @@ namespace DG333.Networking
         {
             bool isConnected = _connection != null && _connection.CurrentState == NetworkConnectionState.InRoom;
 
+            // ตรวจสอบ fallback ผ่าน Mirror หากมี เพื่อความแน่นอน
             if (!isConnected && (Mirror.NetworkServer.active || Mirror.NetworkClient.isConnected))
             {
                 isConnected = true;
             }
 
+            // ซ่อน Connection Panel เมื่อเชื่อมต่อแล้วเท่านั้น (เมื่อยัง Offline ต้องเปิดไว้ให้ผู้เล่นกด Host / Join)
             bool shouldHidePanel = isConnected;
 
             if (_panelRoot != null && _panelRoot.activeSelf == shouldHidePanel)

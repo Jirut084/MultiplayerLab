@@ -1,3 +1,4 @@
+// วางโค้ดจาก Lab Sheet 3.4 ในไฟล์นี้ (แทนที่บรรทัดนี้)
 using UnityEngine;
 using Mirror;
 

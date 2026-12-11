@@ -13,6 +13,9 @@ namespace DG333.Networking
         InRoom
     }
 
+    /// <summary>
+    /// คำสั่งเชื่อมต่อจาก UI (Host / Join / Server Only / Disconnect)
+    /// </summary>
     public interface IConnectionControl
     {
         NetworkConnectionState CurrentState { get; }
@@ -24,6 +27,10 @@ namespace DG333.Networking
         void Disconnect();
     }
 
+    /// <summary>
+    /// สัญญามาตรฐาน (Agnostic Provider Contract) สำหรับระบบ Network
+    /// ช่วยให้ UI และ Game Loop ไม่ผูกติดกับ Photon, Mirror, หรือ Netcode โดยตรง
+    /// </summary>
     public abstract class Base_NetworkProvider : MonoBehaviour
     {
         public NetworkConnectionState CurrentState { get; protected set; } = NetworkConnectionState.Offline;
@@ -48,6 +55,10 @@ namespace DG333.Networking
         protected void NotifyReadyToSpawn() => OnReadyToSpawn?.Invoke();
     }
 
+    /// <summary>
+    /// หา implementation ของ interface จาก Component ที่ผูกไว้ใน Inspector (DI ผ่าน Inspector)
+    /// ถ้าไม่ได้ผูก จะค้นหาใน Scene หนึ่งครั้งเป็นทางสำรอง
+    /// </summary>
     public static class SceneInterface
     {
         public static T Resolve<T>(MonoBehaviour assigned) where T : class
